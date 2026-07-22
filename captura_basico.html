@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Captura de Datos — Ventas, Márgenes y Clientes</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --blue:#1a5f9e;--blue2:#2d7dd2;--blue3:#e8f1fb;--blue4:#f0f7ff;
+  --dark:#0f2942;--navy:#1e3a5f;
+  --gray:#64748b;--gray2:#94a3b8;--gray3:#f1f5f9;--gray4:#e2e8f0;
+  --white:#fff;--text:#1e293b;
+  --green:#059669;--green2:#d1fae5;--green3:#f0fdf4;
+  --red:#dc2626;--red2:#fee2e2;
+  --orange:#d97706;--orange2:#fef3c7;
+  --radius:10px;--radius-lg:16px;
+  --sh:0 2px 12px rgba(26,95,158,.09);
+  --sh2:0 4px 24px rgba(26,95,158,.14);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--gray3);color:var(--text);min-height:100vh}
+
+/* TOP BAR */
+.topbar{background:var(--navy);padding:0 24px;height:54px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.2)}
+.tb-left{display:flex;align-items:center;gap:10px}
+.tb-icon{width:30px;height:30px;background:rgba(255,255,255,.12);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.tb-title{color:#fff;font-size:15px;font-weight:700}
+.tb-title span{color:rgba(255,255,255,.5);font-weight:400;font-size:13px;margin-left:6px}
+.tb-right{display:flex;align-items:center;gap:8px}
+.tb-btn{padding:6px 14px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;border:none;text-decoration:none;transition:.2s}
+.tb-back{background:rgba(255,255,255,.1);color:rgba(255,255,255,.8)}
+.tb-back:hover{background:rgba(255,255,255,.18)}
+.tb-calc{background:var(--blue2);color:#fff}
+.tb-calc:hover{background:#1e6fbf}
+
+/* LAYOUT */
+.main{max-width:1280px;margin:0 auto;padding:20px 20px 40px;display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
+
+/* PANEL IZQUIERDO — FORMULARIO */
+.form-panel{display:flex;flex-direction:column;gap:14px;position:sticky;top:72px}
+.card{background:#fff;border-radius:var(--radius-lg);border:1px solid var(--gray4);box-shadow:var(--sh);overflow:hidden}
+.card-head{background:var(--navy);padding:12px 16px;display:flex;align-items:center;gap:8px}
+.card-head h3{color:#fff;font-size:13px;font-weight:600}
+.card-head .step{background:rgba(255,255,255,.15);color:rgba(255,255,255,.9);width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.card-body{padding:16px}
+.fg{margin-bottom:11px}
+.fg label{display:block;font-size:11px;font-weight:600;color:var(--gray);text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px}
+.fg input,.fg select{width:100%;padding:9px 11px;border:1px solid var(--gray4);border-radius:8px;font-size:13px;color:var(--text);background:#fff;outline:none;transition:.2s}
+.fg input:focus,.fg select:focus{border-color:var(--blue2);box-shadow:0 0 0 3px rgba(45,125,210,.1)}
+.input-prefix{position:relative}
+.input-prefix span{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--gray2);font-weight:500;pointer-events:none}
+.input-prefix input{padding-left:22px}
+.fg-row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sec-label{font-size:10px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;padding-bottom:5px;border-bottom:2px solid var(--blue3)}
+.btn-calcular{width:100%;padding:13px;background:linear-gradient(135deg,var(--navy),var(--blue2));color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;transition:.25s;letter-spacing:.2px;margin-top:4px}
+.btn-calcular:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(26,95,158,.35)}
+.btn-reset{width:100%;padding:9px;background:transparent;color:var(--gray);border:1px solid var(--gray4);border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;transition:.2s;margin-top:6px}
+.btn-reset:hover{background:var(--red2);color:var(--red);border-color:var(--red)}
+
+/* MES INPUTS */
+.mes-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.mes-cell label{font-size:10px;font-weight:600;color:var(--gray2);display:block;margin-bottom:3px;text-transform:uppercase;letter-spacing:.2px}
+.mes-cell input{width:100%;padding:7px 9px;border:1px solid var(--gray4);border-radius:7px;font-size:12px;color:var(--text);background:#fff;outline:none}
+.mes-cell input:focus{border-color:var(--blue2);box-shadow:0 0 0 2px rgba(45,125,210,.1)}
+
+/* CLIENTES */
+.cli-add{display:grid;grid-template-columns:2fr 1fr auto;gap:7px;margin-bottom:10px}
+.cli-add input{padding:8px 10px;border:1px solid var(--gray4);border-radius:7px;font-size:12px;background:#fff;outline:none;color:var(--text)}
+.cli-add input:focus{border-color:var(--blue2)}
+.btn-add{background:var(--blue);color:#fff;border:none;border-radius:7px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn-add:hover{background:var(--blue2)}
+.cli-list{max-height:200px;overflow-y:auto}
+.cli-item{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:6px;font-size:12px;margin-bottom:4px;background:var(--gray3);border:1px solid var(--gray4)}
+.cli-item-name{font-weight:600;color:var(--dark);flex:1}
+.cli-item-val{color:var(--blue);font-weight:700;font-size:11px;margin:0 8px}
+.cli-del{color:var(--red);cursor:pointer;font-weight:700;font-size:12px;background:none;border:none;padding:0 2px}
+.cli-del:hover{opacity:.7}
+.cli-empty{font-size:12px;color:var(--gray2);text-align:center;padding:12px;background:var(--gray3);border-radius:7px}
+
+/* PANEL DERECHO — RESULTADOS */
+.results-panel{display:flex;flex-direction:column;gap:14px}
+.res-placeholder-full{background:#fff;border-radius:var(--radius-lg);border:1px solid var(--gray4);box-shadow:var(--sh);padding:48px 24px;text-align:center;color:var(--gray2)}
+.rph-icon{font-size:48px;margin-bottom:12px;opacity:.35}
+.rph-t{font-size:16px;font-weight:700;color:var(--gray);margin-bottom:6px}
+.rph-s{font-size:13px}
+
+/* KPI STRIP */
+.kpi-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.kpi-box{background:#fff;border-radius:var(--radius);border:1px solid var(--gray4);padding:12px 10px;text-align:center;border-top:3px solid var(--blue);box-shadow:var(--sh)}
+.kpi-box.g{border-color:var(--green)}.kpi-box.r{border-color:var(--red)}.kpi-box.o{border-color:var(--orange)}
+.kv{font-size:20px;font-weight:900;color:var(--dark);line-height:1.1}
+.kpi-box.g .kv{color:var(--green)}.kpi-box.r .kv{color:var(--red)}.kpi-box.o .kv{color:var(--orange)}
+.kl{font-size:9px;color:var(--gray2);text-transform:uppercase;letter-spacing:.3px;margin-top:3px}
+
+/* SEMAFORO */
+.sem-card{background:#fff;border-radius:var(--radius);border:1px solid var(--gray4);box-shadow:var(--sh);overflow:hidden}
+.sem-card .card-head{padding:10px 14px}
+.sem-table{width:100%;border-collapse:collapse}
+.sem-table td{padding:9px 14px;border-bottom:1px solid var(--gray3);font-size:12px}
+.sem-table tr:last-child td{border-bottom:none}
+.sem-lbl{color:var(--gray);font-weight:500}
+.sem-val{font-weight:700;color:var(--dark)}
+.sem-pill{padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;float:right}
+.ok{background:var(--green2);color:var(--green)}
+.warn{background:var(--orange2);color:var(--orange)}
+.danger{background:var(--red2);color:var(--red)}
+.neutral{background:var(--gray3);color:var(--gray)}
+
+/* INTERP */
+.interp-card{background:var(--blue4);border:1px solid rgba(26,95,158,.12);border-radius:var(--radius);padding:14px 16px;font-size:12px;color:var(--navy);line-height:1.7}
+.interp-card .i-title{font-size:11px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px}
+.interp-card p{margin-bottom:5px}
+.interp-card p:last-child{margin-bottom:0}
+
+/* CHARTS GRID */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.chart-card{background:#fff;border-radius:var(--radius);border:1px solid var(--gray4);box-shadow:var(--sh);padding:16px}
+.chart-card h4{font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px}
+.chart-card.full{grid-column:1/-1}
+
+/* PARETO TABLA */
+.par-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px}
+.par-table th{background:var(--blue3);color:var(--blue);padding:8px 12px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.par-table td{padding:8px 12px;border-bottom:1px solid var(--gray4)}
+.par-table tr:last-child td{border-bottom:none}
+.par-table tr:hover td{background:var(--blue4)}
+.par-top{background:rgba(26,95,158,.04)}
+.pill-top{background:var(--green2);color:var(--green);padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700}
+.pill-rest{background:var(--gray3);color:var(--gray2);padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700}
+
+/* PARETO INSIGHT */
+.pareto-insight-box{background:linear-gradient(135deg,#fffbeb,var(--orange2));border:1px solid #fde68a;border-radius:var(--radius);padding:14px 16px;font-size:12px;color:#78350f;line-height:1.65}
+.pareto-insight-box strong{display:block;margin-bottom:4px;font-size:11px;font-weight:700;color:var(--orange);text-transform:uppercase}
+
+/* RESPONSIVE */
+@media(max-width:960px){
+  .main{grid-template-columns:1fr}
+  .form-panel{position:static}
+  .kpi-strip{grid-template-columns:repeat(3,1fr)}
+  .charts-grid{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  .kpi-strip{grid-template-columns:repeat(2,1fr)}
+  .mes-grid{grid-template-columns:1fr}
+}
+
+/* EXCEL UPLOAD */
+.xl-card{background:linear-gradient(135deg,#f0f7ff,#fff);border:2px dashed var(--blue3);border-radius:var(--radius-lg);transition:.2s}
+.xl-card.drag-over{border-color:var(--blue2);background:var(--blue3)}
+.xl-head{padding:14px 16px;border-bottom:1px solid var(--gray4);display:flex;align-items:center;gap:8px}
+.xl-head h3{color:var(--dark);font-size:13px;font-weight:700;flex:1}
+.xl-badge{background:var(--green2);color:var(--green);font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;text-transform:uppercase}
+.xl-body{padding:16px}
+.drop-zone{border:2px dashed var(--gray4);border-radius:10px;padding:20px 16px;text-align:center;cursor:pointer;transition:.2s;background:#fff;position:relative}
+.drop-zone:hover{border-color:var(--blue2);background:var(--blue4)}
+.drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.dz-icon{font-size:30px;margin-bottom:8px}
+.dz-text{font-size:13px;font-weight:600;color:var(--dark);margin-bottom:3px}
+.dz-sub{font-size:11px;color:var(--gray2)}
+.xl-status{margin-top:10px;padding:9px 12px;border-radius:8px;font-size:12px;font-weight:600;display:none}
+.xl-status.ok{background:var(--green2);color:var(--green);display:block}
+.xl-status.err{background:var(--red2);color:var(--red);display:block}
+.xl-status.info{background:var(--blue3);color:var(--blue);display:block}
+.xl-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.btn-tpl{padding:9px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;border:none;transition:.2s;text-align:center}
+.btn-dl{background:var(--green2);color:var(--green);border:1px solid rgba(5,150,105,.2)}
+.btn-dl:hover{background:var(--green);color:#fff}
+.btn-clr-xl{background:var(--gray3);color:var(--gray);border:1px solid var(--gray4)}
+.btn-clr-xl:hover{background:var(--red2);color:var(--red)}
+.xl-preview{margin-top:10px;background:var(--gray3);border-radius:8px;padding:10px;font-size:11px;color:var(--gray);display:none;line-height:1.8}
+.xl-preview.show{display:block}
+.xp-row{display:flex;justify-content:space-between;border-bottom:1px solid var(--gray4);padding:2px 0}
+.xp-row:last-child{border-bottom:none}
+.xp-lbl{color:var(--gray2)}
+.xp-val{color:var(--dark);font-weight:600}
+
+/* DESCARGA OFFLINE */
+.dl-banner{background:linear-gradient(135deg,var(--navy),var(--blue));border-radius:var(--radius-lg);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.dl-banner-text{color:#fff}
+.dl-banner-text strong{display:block;font-size:14px;font-weight:700;margin-bottom:3px}
+.dl-banner-text span{font-size:12px;color:rgba(255,255,255,.65)}
+.dl-btns{display:flex;gap:8px;flex-shrink:0}
+.btn-dl-offline{padding:10px 18px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;border:none;transition:.2s;display:flex;align-items:center;gap:7px}
+.btn-dl-main{background:#fff;color:var(--navy)}
+.btn-dl-main:hover{background:var(--blue3)}
+.btn-dl-main:disabled{background:rgba(255,255,255,.4);color:rgba(255,255,255,.6);cursor:not-allowed}
+.btn-dl-tpl{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.25)}
+.btn-dl-tpl:hover{background:rgba(255,255,255,.25)}
+.dl-progress{margin-top:8px;font-size:11px;color:rgba(255,255,255,.7);display:none;align-items:center;gap:8px}
+.dl-progress.show{display:flex}
+.dl-spinner{width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="tb-left">
+    <div class="tb-icon">📊</div>
+    <div class="tb-title">Captura de Datos <span>Ventas · Márgenes · Clientes</span></div>
+  </div>
+  <div class="tb-right">
+    <a href="landing_01_ventas_margenes.html" class="tb-btn tb-back">← Landing básico</a>
+    <a href="landing_02_ratios_financieros.html" target="_blank" class="tb-btn tb-back">Ver Ratios →</a>
+    <a href="analizador_financiero.html" target="_blank" class="tb-btn tb-calc">Análisis completo</a>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- BANNER DESCARGA -->
+  <div class="dl-banner" style="grid-column:1/-1;margin-bottom:4px">
+    <div class="dl-banner-text">
+      <strong>📥 Versión descargable sin internet</strong>
+      <span>Genera un archivo HTML autónomo con todas las librerías incluidas — funciona sin conexión y puedes enviarlo a tus clientes</span>
+    </div>
+    <div class="dl-btns">
+      <button class="btn-dl-offline btn-dl-tpl" onclick="descargarPlantilla()">📊 Plantilla Excel</button>
+      <button class="btn-dl-offline btn-dl-main" id="btn-offline" onclick="generarOffline()">⬇ Descargar herramienta</button>
+    </div>
+    <div class="dl-progress" id="dl-progress">
+      <div class="dl-spinner"></div>
+      <span id="dl-msg">Preparando descarga...</span>
+    </div>
+  </div>
+
+  <!-- ── PANEL IZQUIERDO ── -->
+  <div class="form-panel">
+
+    <!-- EXCEL UPLOAD -->
+    <div class="xl-card" id="xl-card">
+      <div class="xl-head">
+        <span style="font-size:18px">📂</span>
+        <h3>Cargar desde Excel</h3>
+        <span class="xl-badge">Nuevo</span>
+      </div>
+      <div class="xl-body">
+        <div class="drop-zone" id="drop-zone">
+          <input type="file" id="xl-input" accept=".xlsx,.xls" onchange="cargarExcel(this)">
+          <div class="dz-icon">📊</div>
+          <div class="dz-text">Arrastra tu archivo Excel aquí</div>
+          <div class="dz-sub">o haz clic para seleccionar · .xlsx / .xls</div>
+        </div>
+        <div class="xl-status" id="xl-status"></div>
+        <div class="xl-preview" id="xl-preview"></div>
+        <div class="xl-btns">
+          <button class="btn-tpl btn-dl" onclick="descargarPlantilla()">⬇ Descargar plantilla</button>
+          <button class="btn-tpl btn-clr-xl" onclick="limpiarExcel()">✕ Limpiar carga</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PASO 1: DATOS GENERALES -->
+    <div class="card">
+      <div class="card-head"><div class="step">1</div><h3>Datos generales</h3></div>
+      <div class="card-body">
+        <div class="fg"><label>Empresa / Período</label><input type="text" id="empresa" value="Mi Empresa — 2024" placeholder="Ej: Mi Empresa — Dic 2024"></div>
+        <div class="sec-label">Estado de Resultados</div>
+        <div class="fg"><label>Ventas Netas ($)</label><div class="input-prefix"><span>$</span><input type="number" id="ventas" value="120000000" placeholder="120000000"></div></div>
+        <div class="fg"><label>Costo de Ventas ($)</label><div class="input-prefix"><span>$</span><input type="number" id="costo" value="78000000" placeholder="78000000"></div></div>
+        <div class="fg"><label>Gastos Operacionales ($)</label><div class="input-prefix"><span>$</span><input type="number" id="gastos" value="24000000" placeholder="24000000"></div></div>
+        <div class="fg"><label>Gastos Financieros + Impuestos ($)</label><div class="input-prefix"><span>$</span><input type="number" id="otros" value="6000000" placeholder="6000000"></div></div>
+        <div class="fg"><label>N° Clientes / Transacciones</label><input type="number" id="nclientes" value="320" placeholder="320"></div>
+      </div>
+    </div>
+
+    <!-- PASO 2: VENTAS MENSUALES -->
+    <div class="card">
+      <div class="card-head"><div class="step">2</div><h3>Ventas mensuales del año</h3></div>
+      <div class="card-body">
+        <div class="mes-grid">
+          <div class="mes-cell"><label>Enero</label><input type="number" id="m1" value="8200000"></div>
+          <div class="mes-cell"><label>Febrero</label><input type="number" id="m2" value="7800000"></div>
+          <div class="mes-cell"><label>Marzo</label><input type="number" id="m3" value="9500000"></div>
+          <div class="mes-cell"><label>Abril</label><input type="number" id="m4" value="8900000"></div>
+          <div class="mes-cell"><label>Mayo</label><input type="number" id="m5" value="10800000"></div>
+          <div class="mes-cell"><label>Junio</label><input type="number" id="m6" value="10200000"></div>
+          <div class="mes-cell"><label>Julio</label><input type="number" id="m7" value="11500000"></div>
+          <div class="mes-cell"><label>Agosto</label><input type="number" id="m8" value="10900000"></div>
+          <div class="mes-cell"><label>Septiembre</label><input type="number" id="m9" value="13200000"></div>
+          <div class="mes-cell"><label>Octubre</label><input type="number" id="m10" value="12800000"></div>
+          <div class="mes-cell"><label>Noviembre</label><input type="number" id="m11" value="9600000"></div>
+          <div class="mes-cell"><label>Diciembre</label><input type="number" id="m12" value="6600000"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PASO 3: CLIENTES PARA PARETO -->
+    <div class="card">
+      <div class="card-head"><div class="step">3</div><h3>Clientes — Pareto 80/20</h3></div>
+      <div class="card-body">
+        <div class="cli-add">
+          <input type="text" id="cli-nombre" placeholder="Nombre del cliente">
+          <input type="number" id="cli-venta" placeholder="Ventas ($)">
+          <button class="btn-add" onclick="agregarCliente()">+</button>
+        </div>
+        <div class="cli-list" id="cli-lista"></div>
+        <button class="btn-reset" onclick="limpiarClientes()" style="margin-top:8px">🗑 Limpiar clientes</button>
+      </div>
+    </div>
+
+    <!-- BOTÓN CALCULAR -->
+    <button class="btn-calcular" onclick="calcularTodo()">📊 Calcular análisis completo</button>
+    <button class="btn-reset" onclick="resetTodo()">↺ Limpiar resultados</button>
+
+  </div>
+
+  <!-- ── PANEL DERECHO ── -->
+  <div class="results-panel" id="resultados">
+    <div class="res-placeholder-full">
+      <div class="rph-icon">📊</div>
+      <div class="rph-t">Ingresa los datos y presiona calcular</div>
+      <p class="rph-s">Verás márgenes, evolución mensual, Pareto y ranking de clientes aquí</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+var TIP = {backgroundColor:'#1e293b',titleColor:'#f1f5f9',bodyColor:'#94a3b8',padding:10,cornerRadius:8};
+var MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+
+/* ─── CLIENTES ─────────────────────────── */
+var clientes = [
+  {nombre:'Empresa Alpha',venta:36000000},
+  {nombre:'Comercial Beta',venta:28000000},
+  {nombre:'Constructora Gamma',venta:19000000},
+  {nombre:'Retail Delta',venta:14000000},
+  {nombre:'Servicios Epsilon',venta:10000000},
+  {nombre:'Pyme Zeta',venta:7000000},
+  {nombre:'Importadora Eta',venta:4000000},
+  {nombre:'Otros clientes',venta:2000000}
+];
+
+function fmtM(n){
+  var a=Math.abs(n);
+  if(a>=1000000000) return '$'+(n/1000000000).toFixed(1)+'B';
+  if(a>=1000000) return '$'+(n/1000000).toFixed(1)+'M';
+  if(a>=1000) return '$'+(n/1000).toFixed(0)+'K';
+  return '$'+Math.round(n).toLocaleString('es-CL');
+}
+function r2(v){return Math.round(v*100)/100}
+function pct(v){return (Math.round(v*10)/10)+'%'}
+
+function renderClientes(){
+  var el=document.getElementById('cli-lista');
+  if(!clientes.length){
+    el.innerHTML='<div class="cli-empty">Sin clientes — agrega con el formulario</div>';return;
+  }
+  var total=clientes.reduce(function(s,c){return s+c.venta;},0);
+  el.innerHTML=clientes.map(function(c,i){
+    return '<div class="cli-item">'+
+      '<span class="cli-item-name">'+(i+1)+'. '+c.nombre+'</span>'+
+      '<span class="cli-item-val">'+fmtM(c.venta)+'</span>'+
+      '<button class="cli-del" onclick="eliminarCliente('+i+')">✕</button>'+
+    '</div>';
+  }).join('');
+}
+function agregarCliente(){
+  var n=document.getElementById('cli-nombre').value.trim();
+  var v=parseFloat(document.getElementById('cli-venta').value)||0;
+  if(!n||v<=0){alert('Ingresa nombre y monto.');return;}
+  clientes.push({nombre:n,venta:v});
+  document.getElementById('cli-nombre').value='';
+  document.getElementById('cli-venta').value='';
+  renderClientes();
+}
+function eliminarCliente(i){clientes.splice(i,1);renderClientes();}
+function limpiarClientes(){clientes=[];renderClientes();}
+renderClientes();
+
+/* ─── CHARTS STATE ──────────────────────── */
+var charts = {};
+function destroyAll(){
+  Object.values(charts).forEach(function(c){if(c)c.destroy();});
+  charts={};
+}
+
+/* ─── SEMÁFORO ──────────────────────────── */
+function pillCls(cls,val,lbl){
+  return '<span class="sem-pill '+cls+'">'+lbl+'</span>';
+}
+function semRow(label,val,unit,lo,hi,inverso){
+  var cls,txt;
+  var v=inverso? -val : val;
+  var l=inverso? -hi : lo;
+  var h=inverso? -lo : hi;
+  if(v>=h){cls='ok';txt='Bueno';}
+  else if(v>=l){cls='warn';txt='Vigilar';}
+  else{cls='danger';txt='Critico';}
+  return '<tr><td class="sem-lbl">'+label+'</td><td class="sem-val">'+r2(val)+unit+'<span class="sem-pill '+cls+'">'+txt+'</span></td></tr>';
+}
+
+/* ─── CALCULAR TODO ─────────────────────── */
+function calcularTodo(){
+  var emp=document.getElementById('empresa').value||'Empresa';
+  var V=parseFloat(document.getElementById('ventas').value)||0;
+  var CV=parseFloat(document.getElementById('costo').value)||0;
+  var GO=parseFloat(document.getElementById('gastos').value)||0;
+  var OT=parseFloat(document.getElementById('otros').value)||0;
+  var NC=parseFloat(document.getElementById('nclientes').value)||1;
+
+  if(V<=0){alert('Ingresa las ventas netas para continuar.');return;}
+
+  var MB=V-CV, MO=MB-GO, UN=MO-OT;
+  var pMB=MB/V*100, pMO=MO/V*100, pUN=UN/V*100;
+  var pCV=CV/V*100, pGO=GO/V*100;
+  var ticket=V/NC;
+
+  var meses=[];
+  for(var i=1;i<=12;i++) meses.push(parseFloat(document.getElementById('m'+i).value)||0);
+  var totalMes=meses.reduce(function(a,b){return a+b;},0);
+  var activosMes=meses.filter(function(v){return v>0;});
+  var promMes=activosMes.length?totalMes/activosMes.length:0;
+  var maxMes=Math.max.apply(null,meses);
+  var minMes=Math.min.apply(null,activosMes.length?activosMes:[0]);
+  var maxIdx=meses.indexOf(maxMes);
+  var minIdx=meses.indexOf(minMes);
+
+  // Pareto
+  var sorted=clientes.slice().sort(function(a,b){return b.venta-a.venta;});
+  var totalCli=sorted.reduce(function(s,c){return s+c.venta;},0);
+  var n20=Math.max(1,Math.round(sorted.length*0.2));
+  var v20=sorted.slice(0,n20).reduce(function(s,c){return s+c.venta;},0);
+  var p20=totalCli>0?v20/totalCli*100:0;
+  var cums=[];var cum=0;
+  sorted.forEach(function(c){cum+=totalCli>0?c.venta/totalCli*100:0;cums.push(cum);});
+
+  destroyAll();
+
+  /* ── HTML ── */
+  var html='';
+
+  /* TÍTULO */
+  html+='<div style="background:'+('var(--navy)')+';border-radius:var(--radius-lg);padding:14px 18px;display:flex;align-items:center;justify-content:space-between">'+
+    '<div><div style="color:rgba(255,255,255,.55);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Análisis completado</div>'+
+    '<div style="color:#fff;font-size:16px;font-weight:700">'+emp+'</div></div>'+
+    '<div style="background:rgba(255,255,255,.1);border-radius:8px;padding:8px 14px;color:rgba(255,255,255,.8);font-size:12px">'+new Date().toLocaleDateString('es-CL')+'</div>'+
+  '</div>';
+
+  /* KPI STRIP */
+  function kbox(val,lbl,cls){return '<div class="kpi-box '+cls+'"><div class="kv">'+val+'</div><div class="kl">'+lbl+'</div></div>';}
+  html+='<div class="kpi-strip">'+
+    kbox(fmtM(V),'Ventas Netas','b')+
+    kbox(pct(pMB),'Margen Bruto',pMB>=25?'g':pMB>=10?'o':'r')+
+    kbox(pct(pMO),'Mg. Operacional',pMO>=10?'g':pMO>=5?'o':'r')+
+    kbox(pct(pUN),'Utilidad Neta %',pUN>=8?'g':pUN>=3?'o':'r')+
+    kbox(fmtM(ticket),'Ticket Promedio','o')+
+    kbox(pct(pCV),'Costo / Ventas',pCV<=55?'g':pCV<=70?'o':'r')+
+  '</div>';
+
+  /* SEMÁFORO + INTERP */
+  html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">';
+
+  html+='<div class="sem-card"><div class="card-head"><h3>🚦 Semáforo de indicadores</h3></div>'+
+    '<table class="sem-table">'+
+    semRow('Margen Bruto',pMB,'%',15,25,false)+
+    semRow('Margen Operacional',pMO,'%',5,12,false)+
+    semRow('Utilidad Neta',pUN,'%',3,8,false)+
+    semRow('Costo/Ventas',pCV,'%',70,85,true)+
+    '</table></div>';
+
+  var interps=[];
+  if(pMB<15) interps.push('⚠ Margen bruto crítico ('+pct(pMB)+'). Revisa precios o renegocia costos de compra/producción.');
+  else if(pMB>=25) interps.push('✓ Margen bruto sólido ('+pct(pMB)+'). La operación comercial es eficiente.');
+  if(pGO>20) interps.push('⚠ Gastos operacionales altos ('+pct(pGO)+' sobre ventas). Evalúa estructura de gastos fijos.');
+  if(pUN<3) interps.push('✗ Utilidad neta muy baja ('+pct(pUN)+'). El negocio apenas cubre sus costos totales.');
+  else if(pUN>=8) interps.push('✓ Rentabilidad neta saludable ('+pct(pUN)+'). Buena gestión de costos y gastos.');
+  if(ticket>0) interps.push('📊 Ticket promedio: '+fmtM(ticket)+' por cliente/transacción.');
+  if(!interps.length) interps.push('Indicadores dentro del rango esperado. Mantén el monitoreo periódico.');
+
+  html+='<div class="interp-card"><div class="i-title">📋 Interpretación automática</div>'+
+    interps.map(function(t){return '<p>'+t+'</p>';}).join('')+
+  '</div>';
+  html+='</div>';
+
+  /* GRÁFICOS FILA 1 */
+  html+='<div class="charts-grid">';
+
+  html+='<div class="chart-card"><h4>📊 Composición sobre ventas</h4><canvas id="cComp" height="110"></canvas></div>';
+  html+='<div class="chart-card"><h4>📈 Comparativa de márgenes</h4><canvas id="cMarg" height="110"></canvas></div>';
+
+  /* EVOLUCIÓN MENSUAL */
+  html+='<div class="chart-card full">';
+  html+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">';
+  html+='<h4 style="margin-bottom:0">📅 Evolución de ventas mensuales</h4>';
+  html+='<div style="display:flex;gap:10px;font-size:11px">'+
+    '<span style="color:var(--gray2)">Mejor: <strong style="color:var(--green)">'+MESES[maxIdx]+'</strong></span>'+
+    '<span style="color:var(--gray2)">Menor: <strong style="color:var(--red)">'+MESES[minIdx]+'</strong></span>'+
+    '<span style="color:var(--gray2)">Promedio: <strong>'+fmtM(promMes)+'</strong></span>'+
+  '</div></div>';
+  html+='<canvas id="cEvol" height="80"></canvas></div>';
+
+  /* PARETO */
+  if(sorted.length>0){
+    html+='<div class="chart-card full">';
+    html+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">';
+    html+='<h4 style="margin-bottom:0">🏆 Pareto — Ventas por cliente</h4>';
+    html+='<div style="display:flex;gap:10px;font-size:11px">'+
+      '<span style="color:var(--gray2)">Top 20%: <strong style="color:var(--blue)">'+n20+' cliente(s)</strong></span>'+
+      '<span style="color:var(--gray2)">Concentra: <strong style="color:var(--green)">'+pct(p20)+'</strong></span>'+
+    '</div></div>';
+    html+='<canvas id="cPareto" height="75"></canvas>';
+
+    /* INSIGHT PARETO */
+    var pInsight='';
+    if(p20>=70){
+      pInsight='<strong>Pareto confirmado</strong>El '+pct(p20)+' de tus ventas se concentra en solo '+n20+' cliente(s) — el 20% del total. Estos clientes son críticos: perder uno de ellos impacta significativamente los ingresos. Considera estrategias de fidelización y diversificación.';
+    } else {
+      pInsight='<strong>Distribución equilibrada</strong>El top 20% de clientes representa el '+pct(p20)+' de las ventas — menor al patrón Pareto clásico. Tu cartera está diversificada, lo que reduce el riesgo de dependencia de un solo cliente.';
+    }
+    html+='<div class="pareto-insight-box" style="margin-top:12px">'+pInsight+'</div>';
+
+    /* TABLA RANKING */
+    html+='<table class="par-table" style="margin-top:14px">'+
+      '<thead><tr><th>#</th><th>Cliente</th><th>Ventas</th><th>% Total</th><th>% Acum.</th><th>Clasificación</th></tr></thead><tbody>';
+    sorted.forEach(function(c,i){
+      var p=totalCli>0?c.venta/totalCli*100:0;
+      var es20=(i+1)<=n20;
+      html+='<tr class="'+(es20?'par-top':'')+'">'+
+        '<td><strong>'+(i+1)+'</strong></td>'+
+        '<td>'+c.nombre+'</td>'+
+        '<td><strong>'+fmtM(c.venta)+'</strong></td>'+
+        '<td style="color:var(--blue);font-weight:700">'+pct(p)+'</td>'+
+        '<td style="color:var(--gray2);font-size:11px">'+pct(r2(cums[i]))+'</td>'+
+        '<td>'+(es20?'<span class="pill-top">Top 20%</span>':'<span class="pill-rest">Resto</span>')+'</td>'+
+      '</tr>';
+    });
+    html+='</tbody></table></div>';
+  }
+
+  html+='</div>'; // charts-grid
+
+  document.getElementById('resultados').innerHTML=html;
+
+  /* ── CREAR GRÁFICOS ── */
+
+  // Composición
+  charts.comp=new Chart(document.getElementById('cComp'),{type:'bar',data:{
+    labels:['Costo V.','Gastos Op.','Fin+Imp.','Utilidad'],
+    datasets:[{data:[pCV,pGO,OT/V*100,Math.max(0,pUN)],
+      backgroundColor:['rgba(220,38,38,.7)','rgba(217,119,6,.7)','rgba(124,58,237,.6)','rgba(5,150,105,.8)'],
+      borderRadius:5,borderSkipped:false}]
+  },options:{responsive:true,plugins:{legend:{display:false},tooltip:Object.assign({},TIP,{callbacks:{label:function(c){return ' '+r2(c.raw)+'%'}}})}
+  ,scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{ticks:{callback:function(v){return v+'%'},font:{size:9}}}}}});
+
+  // Márgenes
+  charts.marg=new Chart(document.getElementById('cMarg'),{type:'bar',data:{
+    labels:['Mg. Bruto','Mg. Operacional','Utilidad Neta'],
+    datasets:[{data:[pMB,pMO,pUN],
+      backgroundColor:[pMB>=25?'rgba(5,150,105,.75)':pMB>=10?'rgba(217,119,6,.75)':'rgba(220,38,38,.7)',
+                       pMO>=10?'rgba(5,150,105,.75)':pMO>=5?'rgba(217,119,6,.75)':'rgba(220,38,38,.7)',
+                       pUN>=8?'rgba(5,150,105,.85)':pUN>=3?'rgba(217,119,6,.75)':'rgba(220,38,38,.7)'],
+      borderRadius:5,borderSkipped:false}]
+  },options:{responsive:true,plugins:{legend:{display:false},tooltip:TIP,},
+  scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{ticks:{callback:function(v){return v+'%'},font:{size:9}}}}}});
+
+  // Evolución mensual
+  var colors=meses.map(function(v){return v>=promMes?'rgba(5,150,105,.75)':'rgba(220,38,38,.65)';});
+  charts.evol=new Chart(document.getElementById('cEvol'),{type:'bar',data:{
+    labels:MESES,
+    datasets:[
+      {type:'bar',label:'Ventas',data:meses,backgroundColor:colors,borderRadius:5,borderSkipped:false,yAxisID:'y'},
+      {type:'line',label:'Promedio',data:Array(12).fill(promMes),borderColor:'rgba(26,95,158,.55)',borderWidth:2,borderDash:[5,4],pointRadius:0,fill:false,yAxisID:'y'}
+    ]
+  },options:{responsive:true,
+    plugins:{legend:{display:true,labels:{font:{size:10},color:'#64748b'}},
+      tooltip:{callbacks:{label:function(c){return ' '+fmtM(c.raw);}}}},
+    scales:{x:{grid:{display:false},ticks:{font:{size:10},color:'#64748b'}},
+            y:{grid:{color:'rgba(0,0,0,.05)'},ticks:{callback:function(v){return fmtM(v);},font:{size:9},color:'#94a3b8'}}}}});
+
+  // Pareto
+  if(sorted.length>0){
+    var bColors=sorted.map(function(c,i){return (i+1)<=n20?'rgba(26,95,158,.8)':'rgba(26,95,158,.25)';});
+    charts.pareto=new Chart(document.getElementById('cPareto'),{data:{
+      labels:sorted.map(function(c){return c.nombre.length>16?c.nombre.slice(0,15)+'.':c.nombre;}),
+      datasets:[
+        {type:'bar',label:'Ventas',data:sorted.map(function(c){return c.venta;}),backgroundColor:bColors,borderRadius:4,borderSkipped:false,yAxisID:'y',order:2},
+        {type:'line',label:'% Acumulado',data:cums,borderColor:'rgba(220,38,38,.8)',borderWidth:2.5,pointBackgroundColor:'rgba(220,38,38,.8)',pointRadius:4,fill:false,yAxisID:'y2',order:1}
+      ]
+    },options:{responsive:true,
+      plugins:{legend:{display:true,labels:{font:{size:10},color:'#64748b'}},
+        tooltip:{callbacks:{label:function(c){return c.dataset.label==='Ventas'?' '+fmtM(c.raw):' '+r2(c.raw)+'% acum.';}}},TIP},
+      scales:{
+        x:{grid:{display:false},ticks:{font:{size:10},color:'#64748b'}},
+        y:{position:'left',grid:{color:'rgba(0,0,0,.05)'},ticks:{callback:function(v){return fmtM(v);},font:{size:9},color:'#94a3b8'}},
+        y2:{position:'right',min:0,max:100,grid:{display:false},ticks:{callback:function(v){return v+'%';},font:{size:9},color:'rgba(220,38,38,.6)'}}
+      }
+    }});
+  }
+
+  // Scroll suave a resultados en móvil
+  if(window.innerWidth<960){
+    document.getElementById('resultados').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+}
+
+function resetTodo(){
+  destroyAll();
+  document.getElementById('resultados').innerHTML=
+    '<div class="res-placeholder-full">'+
+    '<div class="rph-icon">📊</div>'+
+    '<div class="rph-t">Ingresa los datos y presiona calcular</div>'+
+    '<p class="rph-s">Verás márgenes, evolución mensual, Pareto y ranking de clientes aquí</p>'+
+    '</div>';
+}
+
+// Calcular al cargar con datos de ejemplo
+window.addEventListener('load',function(){setTimeout(calcularTodo,300);});
+
+/* ─── EXCEL UPLOAD ──────────────────────── */
+
+// Drag-over visual
+var dz = document.getElementById('drop-zone');
+if(dz){
+  dz.addEventListener('dragover',function(e){e.preventDefault();dz.classList.add('drag-over');});
+  dz.addEventListener('dragleave',function(){dz.classList.remove('drag-over');});
+  dz.addEventListener('drop',function(e){
+    e.preventDefault();dz.classList.remove('drag-over');
+    var f=e.dataTransfer.files[0];
+    if(f) procesarArchivo(f);
+  });
+}
+
+function cargarExcel(input){
+  if(input.files&&input.files[0]) procesarArchivo(input.files[0]);
+}
+
+function setStatus(msg,cls){
+  var el=document.getElementById('xl-status');
+  el.className='xl-status '+cls;
+  el.innerHTML=msg;
+}
+
+function procesarArchivo(file){
+  var ext=file.name.split('.').pop().toLowerCase();
+  if(ext!=='xlsx'&&ext!=='xls'){setStatus('El archivo debe ser .xlsx o .xls','err');return;}
+  setStatus('Leyendo archivo <strong>'+file.name+'</strong>...','info');
+  var reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      var data=new Uint8Array(e.target.result);
+      var wb=XLSX.read(data,{type:'array'});
+
+      var mapped={};
+      var clientesCargados=[];
+      var preview=[];
+
+      // ── Hoja 1: Datos Generales (primera hoja) ──
+      var ws1=wb.Sheets[wb.SheetNames[0]];
+      var rows=XLSX.utils.sheet_to_json(ws1,{header:1,defval:''});
+
+      var MESES_MAP={
+        'enero':'m1','febrero':'m2','marzo':'m3','abril':'m4',
+        'mayo':'m5','junio':'m6','julio':'m7','agosto':'m8',
+        'septiembre':'m9','octubre':'m10','noviembre':'m11','diciembre':'m12'
+      };
+      var CAMPO_MAP={
+        'empresa':'empresa','periodo':'empresa','company':'empresa',
+        'ventas netas':'ventas','ventas':'ventas','ingresos':'ventas',
+        'costo de ventas':'costo','costo ventas':'costo','costo':'costo','cmv':'costo',
+        'gastos operacionales':'gastos','gastos operacion':'gastos','gastos admin':'gastos',
+        'gastos de operacion':'gastos','gastos':'gastos',
+        'gastos financieros':'otros','fin impuestos':'otros','gastos fin':'otros',
+        'gastos financieros impuestos':'otros','otros gastos':'otros','impuestos':'otros',
+        'n clientes':'nclientes','numero clientes':'nclientes','clientes':'nclientes',
+        'transacciones':'nclientes','n de clientes':'nclientes'
+      };
+
+      rows.forEach(function(row){
+        if(!row||row.length<2) return;
+        var key=String(row[0]).toLowerCase().trim().replace(/[^a-z0-9 ]/g,'');
+        var val=row[1];
+        if(val===''||val===undefined||val===null) return;
+
+        // Campo directo
+        if(CAMPO_MAP[key]) mapped[CAMPO_MAP[key]]=val;
+        // Mes
+        if(MESES_MAP[key]) mapped[MESES_MAP[key]]=val;
+      });
+
+      // ── Hoja 2: Clientes (si existe) ──
+      if(wb.SheetNames.length>1){
+        var ws2=wb.Sheets[wb.SheetNames[1]];
+        var rowsCli=XLSX.utils.sheet_to_json(ws2,{defval:''});
+        rowsCli.forEach(function(r){
+          var keys=Object.keys(r);
+          if(keys.length>=2){
+            var nombre=String(r[keys[0]]||'').trim();
+            var venta=parseFloat(r[keys[1]])||0;
+            if(nombre&&venta>0) clientesCargados.push({nombre:nombre,venta:venta});
+          }
+        });
+      } else {
+        // Buscar sección CLIENTES en hoja 1
+        var enClientes=false;
+        rows.forEach(function(row){
+          if(!row||!row[0]) return;
+          var k=String(row[0]).toLowerCase().trim();
+          if(k==='clientes'||k==='ranking clientes'||k==='lista clientes'){enClientes=true;return;}
+          if(enClientes&&row[0]&&row[1]){
+            var nombre=String(row[0]).trim();
+            var venta=parseFloat(row[1])||0;
+            if(nombre&&venta>0) clientesCargados.push({nombre:nombre,venta:venta});
+          }
+        });
+      }
+
+      // Aplicar datos al formulario
+      var aplicados=0;
+      Object.keys(mapped).forEach(function(id){
+        var el=document.getElementById(id);
+        if(el){el.value=mapped[id];aplicados++;}
+      });
+
+      if(clientesCargados.length){
+        clientes=clientesCargados;
+        renderClientes();
+      }
+
+      // Preview resumen
+      var prevHTML='<strong style="color:var(--dark);display:block;margin-bottom:6px">Datos detectados:</strong>';
+      if(mapped.empresa) prevHTML+='<div class="xp-row"><span class="xp-lbl">Empresa</span><span class="xp-val">'+mapped.empresa+'</span></div>';
+      if(mapped.ventas) prevHTML+='<div class="xp-row"><span class="xp-lbl">Ventas Netas</span><span class="xp-val">'+fmtM(parseFloat(mapped.ventas))+'</span></div>';
+      if(mapped.costo) prevHTML+='<div class="xp-row"><span class="xp-lbl">Costo de Ventas</span><span class="xp-val">'+fmtM(parseFloat(mapped.costo))+'</span></div>';
+      if(mapped.gastos) prevHTML+='<div class="xp-row"><span class="xp-lbl">Gastos Operac.</span><span class="xp-val">'+fmtM(parseFloat(mapped.gastos))+'</span></div>';
+      var mesesCarg=Object.keys(mapped).filter(function(k){return k.match(/^m[1-9][0-2]?$/);}).length;
+      if(mesesCarg) prevHTML+='<div class="xp-row"><span class="xp-lbl">Meses cargados</span><span class="xp-val">'+mesesCarg+' / 12</span></div>';
+      if(clientesCargados.length) prevHTML+='<div class="xp-row"><span class="xp-lbl">Clientes cargados</span><span class="xp-val">'+clientesCargados.length+'</span></div>';
+
+      var prev=document.getElementById('xl-preview');
+      prev.innerHTML=prevHTML;
+      prev.className='xl-preview show';
+
+      if(aplicados>0||clientesCargados.length){
+        setStatus('Archivo cargado: <strong>'+aplicados+' campos</strong> y <strong>'+clientesCargados.length+' clientes</strong> detectados. Presiona Calcular.','ok');
+      } else {
+        setStatus('Archivo leido pero no se detectaron datos. Descarga la plantilla para ver el formato correcto.','err');
+      }
+    } catch(err){
+      setStatus('Error al leer el archivo: '+err.message,'err');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function limpiarExcel(){
+  document.getElementById('xl-input').value='';
+  document.getElementById('xl-status').className='xl-status';
+  document.getElementById('xl-status').innerHTML='';
+  var prev=document.getElementById('xl-preview');
+  prev.className='xl-preview';
+  prev.innerHTML='';
+}
+
+/* ─── DESCARGAR PLANTILLA ──────────────── */
+function descargarPlantilla(){
+  var wb=XLSX.utils.book_new();
+
+  // HOJA 1 — Datos Generales
+  var data1=[
+    ['FINANVIEW — Plantilla de Captura Basica',''],
+    ['',''],
+    ['DATOS GENERALES',''],
+    ['Campo','Valor'],
+    ['Empresa','Mi Empresa S.A.'],
+    ['Ventas Netas',120000000],
+    ['Costo de Ventas',78000000],
+    ['Gastos Operacionales',24000000],
+    ['Gastos Financieros Impuestos',6000000],
+    ['N Clientes',320],
+    ['',''],
+    ['VENTAS MENSUALES',''],
+    ['Mes','Ventas ($)'],
+    ['Enero',8200000],
+    ['Febrero',7800000],
+    ['Marzo',9500000],
+    ['Abril',8900000],
+    ['Mayo',10800000],
+    ['Junio',10200000],
+    ['Julio',11500000],
+    ['Agosto',10900000],
+    ['Septiembre',13200000],
+    ['Octubre',12800000],
+    ['Noviembre',9600000],
+    ['Diciembre',6600000]
+  ];
+  var ws1=XLSX.utils.aoa_to_sheet(data1);
+  ws1['!cols']=[{wch:32},{wch:18}];
+  XLSX.utils.book_append_sheet(wb,ws1,'Datos Generales');
+
+  // HOJA 2 — Clientes
+  var data2=[
+    ['RANKING DE CLIENTES — Pareto 80/20',''],
+    ['Cliente','Ventas ($)'],
+    ['Empresa Alpha',36000000],
+    ['Comercial Beta',28000000],
+    ['Constructora Gamma',19000000],
+    ['Retail Delta',14000000],
+    ['Servicios Epsilon',10000000],
+    ['Pyme Zeta',7000000],
+    ['Importadora Eta',4000000],
+    ['Otros clientes',2000000]
+  ];
+  var ws2=XLSX.utils.aoa_to_sheet(data2);
+  ws2['!cols']=[{wch:28},{wch:16}];
+  XLSX.utils.book_append_sheet(wb,ws2,'Clientes');
+
+  XLSX.writeFile(wb,'Plantilla_FinanView_Basico.xlsx');
+  setStatus('Plantilla descargada. Completa los datos y vuelvela a cargar.','ok');
+  document.getElementById('xl-preview').className='xl-preview';
+}
+
+
+/* ─── GENERAR VERSIÓN OFFLINE ─────────────── */
+async function generarOffline(){
+  var btn=document.getElementById('btn-offline');
+  var prog=document.getElementById('dl-progress');
+  var msg=document.getElementById('dl-msg');
+  btn.disabled=true;
+  prog.className='dl-progress show';
+
+  try{
+    msg.textContent='Descargando Chart.js...';
+    var r1=await fetch('https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js');
+    var chartjs=await r1.text();
+    msg.textContent='Descargando SheetJS...';
+    var r2=await fetch('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+    var xlsxjs=await r2.text();
+    msg.textContent='Generando archivo...';
+
+    // Obtener HTML actual y reemplazar <script src="..."> con versiones inline
+    var src=document.documentElement.outerHTML;
+    src=src.replace(
+      /<script src="https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/Chart\.js\/4\.4\.1\/chart\.umd\.min\.js"><\/script>/,
+      '<script>'+chartjs+'<\/script>'
+    );
+    src=src.replace(
+      /<script src="https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/xlsx\/0\.18\.5\/xlsx\.full\.min\.js"><\/script>/,
+      '<script>'+xlsxjs+'<\/script>'
+    );
+
+    // Agregar marca offline al título
+    src=src.replace('<title>','<title>[OFFLINE] ');
+
+    var blob=new Blob([src],{type:'text/html;charset=utf-8'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url;
+    a.download='FinanView_Captura_Basico_OFFLINE.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    msg.textContent='Archivo generado correctamente';
+    setTimeout(function(){
+      prog.className='dl-progress';
+      btn.disabled=false;
+    },3000);
+  } catch(e){
+    msg.textContent='Error: '+e.message+'. Verifica tu conexion a internet.';
+    btn.disabled=false;
+    setTimeout(function(){prog.className='dl-progress';},4000);
+  }
+}
+
+</script>
+</body>
+</html>

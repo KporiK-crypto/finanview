@@ -1,0 +1,3479 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analizador Financiero</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  /* ── Paleta FinanView Pro (igual que landing) ── */
+  --bg:#061624;--surf:#0d2235;--surf2:#132e47;--surf3:#1a3a58;--bdr:#1e4a6e;
+  --txt:#e2e8f0;--muted:#7a90a8;
+  --pet:#0a3d5c;--pet2:#1a6b9a;--pet3:#2d9cdb;
+  --blue:#2d9cdb;--blue2:#0ea5e9;
+  --green:#10b981;--red:#ef4444;--orange:#f59e0b;
+  --yellow:#f59e0b;--purple:#a78bfa;--cyan:#22d3ee;
+  --blue-bg:rgba(10,61,92,.45);--green-bg:rgba(16,185,129,.12);
+  --red-bg:rgba(239,68,68,.12);--yellow-bg:rgba(245,158,11,.12)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans-serif;font-size:13px;min-height:100vh;
+  background-image:
+    radial-gradient(ellipse at 0% 0%, rgba(10,61,92,.55) 0%, transparent 55%),
+    radial-gradient(ellipse at 100% 100%, rgba(13,45,66,.45) 0%, transparent 50%),
+    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%232d9cdb' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  background-attachment:fixed}
+/* NAV */
+.nav{background:linear-gradient(90deg,var(--pet) 0%,#0d2d42 100%);border-bottom:1px solid rgba(45,156,219,.18);padding:0 24px;display:flex;align-items:center;gap:0;position:sticky;top:0;z-index:100}
+.nav-brand{font-size:15px;font-weight:700;color:#fff;padding:14px 20px 14px 0;border-right:1px solid rgba(255,255,255,.12);margin-right:16px;white-space:nowrap}
+.nav-brand span{color:var(--blue)}
+.tab-btn{padding:14px 18px;border:none;background:none;color:rgba(255,255,255,.6);cursor:pointer;font-size:13px;font-weight:500;border-bottom:2px solid transparent;transition:.15s;white-space:nowrap}
+.tab-btn:hover{color:#fff}
+.tab-btn.active{color:var(--pet3);border-bottom-color:var(--pet3)}
+.nav-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn{padding:6px 14px;border-radius:6px;border:1px solid var(--bdr);background:var(--surf2);color:var(--txt);cursor:pointer;font-size:12px;font-weight:500;transition:.15s}
+.btn:hover{background:var(--surf3);border-color:var(--blue)}
+.btn-primary{background:linear-gradient(135deg,var(--pet),var(--pet2));border-color:var(--pet3);color:#fff}
+.btn-primary:hover{background:#1d4a8f}
+.btn-sm{padding:4px 10px;font-size:11px}
+/* PANELS */
+.panel{display:none;padding:24px;max-width:1400px;margin:0 auto}
+.panel.active{display:block}
+/* CONFIGURAR */
+.cfg-card{background:linear-gradient(135deg,var(--surf),var(--surf2));border:1px solid var(--bdr);border-radius:10px;padding:20px 24px;margin-bottom:16px;box-shadow:0 2px 12px rgba(0,0,0,.35)}
+.cfg-card h2{font-size:14px;font-weight:600;color:var(--txt);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.cfg-card h2::before{content:'';width:3px;height:16px;background:var(--blue);border-radius:2px;display:block}
+.field-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px}
+label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+input,select{width:100%;padding:7px 10px;background:var(--surf2);border:1px solid var(--bdr);border-radius:6px;color:var(--txt);font-size:13px;outline:none;transition:.15s}
+input:focus,select:focus{border-color:var(--blue)}
+.radio-group{display:flex;gap:8px}
+.radio-opt{display:flex;align-items:center;gap:6px;padding:7px 14px;background:var(--surf2);border:1px solid var(--bdr);border-radius:6px;cursor:pointer;transition:.15s;font-size:13px}
+.radio-opt:hover{border-color:var(--blue)}
+.radio-opt.selected{background:var(--blue-bg);border-color:var(--pet3);color:var(--pet3)}
+.radio-opt input[type=radio]{display:none}
+.periodo-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{padding:4px 12px;background:var(--surf2);border:1px solid var(--bdr);border-radius:20px;font-size:11px;color:var(--muted)}
+.chip.active{background:var(--blue-bg);border-color:var(--pet3);color:var(--pet3)}
+/* DATOS */
+.periodo-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.ptab{padding:5px 14px;border:1px solid var(--bdr);border-radius:6px;background:var(--surf2);color:var(--muted);cursor:pointer;font-size:12px;transition:.15s;display:flex;align-items:center;gap:6px}
+.ptab:hover{border-color:var(--blue)}
+.ptab.active{background:var(--blue-bg);border-color:var(--pet3);color:var(--pet3)}
+.ptab .dot{width:6px;height:6px;border-radius:50%;background:var(--bdr)}
+.ptab.has-data .dot{background:var(--green)}
+.form-section{background:linear-gradient(135deg,var(--surf),var(--surf2));border:1px solid var(--bdr);border-radius:10px;margin-bottom:12px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.form-sec-hdr{padding:10px 16px;background:linear-gradient(90deg,rgba(10,61,92,.5),var(--surf2));border-bottom:1px solid var(--bdr);font-size:12px;font-weight:600;color:var(--pet3);display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none}
+.form-sec-body{padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.field input{font-size:13px}
+.field .f-lbl{font-size:10px;color:var(--muted);margin-bottom:3px;text-transform:uppercase;letter-spacing:.4px}
+.field-with-detail{position:relative}
+.detail-toggle{background:none;border:1px solid var(--bdr);border-radius:4px;color:var(--muted);font-size:10px;cursor:pointer;padding:1px 5px;margin-left:6px;vertical-align:middle;transition:all .2s}
+.detail-toggle:hover,.detail-toggle.open{border-color:var(--blue);color:var(--blue)}
+.detail-rows{display:none;grid-column:1/-1;background:var(--surf2);border:1px solid var(--bdr);border-radius:8px;padding:10px 12px;margin-top:4px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.detail-rows.hidden{display:none !important}
+.det-field input{width:100%;font-size:12px;padding:5px 8px;background:var(--bg);border:1px solid var(--bdr);border-radius:6px;color:var(--txt)}
+.det-field input:focus{border-color:var(--blue);outline:none}
+.det-field .det-lbl{font-size:10px;color:var(--muted);margin-bottom:3px;letter-spacing:.3px}
+.field input.auto-sum{border-color:var(--blue);background:rgba(59,130,246,.06)}
+/* DASHBOARD */
+.kpi-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-bottom:14px}
+.kpi{background:linear-gradient(135deg,var(--surf),var(--surf2));border:1px solid var(--bdr);border-top:2px solid var(--pet3);border-radius:8px;padding:10px 12px;position:relative;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.kpi-dot{width:7px;height:7px;border-radius:50%;position:absolute;top:9px;right:9px}
+.kpi-lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:14px}
+.kpi-val{font-size:18px;font-weight:700;color:#fff;line-height:1}
+.kpi-delta{font-size:11px;font-weight:600;margin-top:3px}
+.kpi-ref{font-size:9px;color:var(--muted);margin-top:3px}
+.charts-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
+.chart-card{background:linear-gradient(135deg,var(--surf),var(--surf2));border:1px solid var(--bdr);border-radius:10px;padding:10px 14px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.chart-card h3{font-size:10px;font-weight:600;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.6px}
+.chart-card-fill{display:flex!important;flex-direction:column}
+.chart-card-fill canvas{flex:1;min-height:0;width:100%!important}
+.chart-card-fill .chart-interp{flex-shrink:0}
+.chart-interp{font-size:10px;color:var(--muted);line-height:1.5;margin-top:6px;padding-top:6px;border-top:1px solid var(--bdr)}
+.chart-interp .ci-ok{color:var(--green)}.chart-interp .ci-warn{color:var(--orange)}.chart-interp .ci-bad{color:var(--red)}
+.chart-full{grid-column:1/-1}
+.sec-title{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;padding:8px 0 6px;border-bottom:1px solid var(--bdr);margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{background:linear-gradient(90deg,rgba(10,61,92,.6),var(--surf2));color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.4px;padding:7px 10px;text-align:right;border-bottom:1px solid var(--bdr)}
+th:first-child{text-align:left}
+td{padding:6px 10px;border-bottom:1px solid var(--bdr);text-align:right;color:var(--txt)}
+td:first-child{text-align:left;color:var(--muted)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+.tbl-grp td{background:linear-gradient(90deg,rgba(10,61,92,.4),var(--surf2));color:var(--pet3);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.6px}
+/* STATUS */
+.status-bar{background:linear-gradient(90deg,rgba(10,61,92,.5),var(--surf2));border:1px solid var(--bdr);border-radius:8px;padding:10px 16px;margin-bottom:16px;display:flex;align-items:center;gap:12px;font-size:12px}
+.status-dot{width:8px;height:8px;border-radius:50%}
+/* EMPTY STATE */
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty .icon{font-size:48px;margin-bottom:12px}
+.empty p{margin-bottom:16px}
+
+/* MAPEO MANUAL */
+.map-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+.map-table th{background:var(--surf3);color:var(--muted);padding:6px 10px;text-align:left;
+  font-size:10px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--bdr)}
+.map-table td{padding:5px 8px;border-bottom:1px solid var(--bdr);vertical-align:middle}
+.map-table tr:last-child td{border-bottom:none}
+.map-table tr:hover td{background:rgba(255,255,255,.02)}
+.map-lbl{color:var(--txt);font-size:12px}
+.map-val{color:var(--green);font-weight:600;text-align:right;white-space:nowrap;font-size:12px}
+.map-sel{width:100%;padding:4px 7px;background:var(--surf2);border:1px solid var(--bdr);
+  border-radius:5px;color:var(--txt);font-size:11px;outline:none}
+.map-sel:focus{border-color:var(--blue)}
+.map-sel.assigned{border-color:var(--green);background:var(--green-bg)}
+.map-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.map-header h4{font-size:13px;font-weight:600;color:var(--txt)}
+.map-count{font-size:11px;color:var(--muted)}
+.step-badge{display:inline-block;background:var(--blue);color:#fff;font-size:10px;font-weight:700;
+  padding:2px 7px;border-radius:10px;margin-right:6px}
+
+
+/* ── ASESOR IA ── */
+#panel-ia{padding:0;display:flex;flex-direction:column;height:calc(100vh - 60px)}
+.ia-layout{display:flex;height:100%;gap:0;overflow:hidden}
+.ia-sidebar{width:260px;min-width:220px;background:var(--surf);border-right:1px solid var(--bdr);
+  display:flex;flex-direction:column;overflow:hidden}
+.ia-sidebar-head{padding:16px;border-bottom:1px solid var(--bdr)}
+.ia-sidebar-head h3{font-size:13px;font-weight:700;color:var(--txt);margin:0 0 4px}
+.ia-sidebar-head p{font-size:11px;color:var(--muted);margin:0}
+.ia-memory{flex:1;overflow-y:auto;padding:12px}
+.ia-memory-title{font-size:10px;text-transform:uppercase;letter-spacing:.7px;
+  color:var(--muted);font-weight:600;margin-bottom:8px}
+.mem-tag{display:inline-flex;align-items:center;gap:5px;background:var(--surf2);
+  border:1px solid var(--bdr);border-radius:12px;padding:3px 8px;font-size:11px;
+  color:var(--txt);margin:2px;cursor:pointer;transition:border-color .2s}
+.mem-tag:hover{border-color:var(--blue)}
+.mem-tag .del{color:var(--muted);font-size:10px;margin-left:2px}
+.mem-tag .del:hover{color:var(--red)}
+.ia-ctx-form{padding:12px;border-top:1px solid var(--bdr)}
+.ia-ctx-form label{font-size:10px;text-transform:uppercase;letter-spacing:.5px;
+  color:var(--muted);display:block;margin-bottom:4px}
+.ia-ctx-form input,.ia-ctx-form select{width:100%;padding:5px 8px;background:var(--surf2);
+  border:1px solid var(--bdr);border-radius:5px;color:var(--txt);font-size:11px;
+  outline:none;margin-bottom:8px}
+.ia-ctx-form input:focus,.ia-ctx-form select:focus{border-color:var(--blue)}
+.ia-main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.ia-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{display:flex;gap:10px;max-width:85%}
+.msg.user{align-self:flex-end;flex-direction:row-reverse}
+.msg-avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-size:14px;flex-shrink:0}
+.msg.ia .msg-avatar{background:linear-gradient(135deg,#3b82f6,#8b5cf6)}
+.msg.user .msg-avatar{background:var(--surf3)}
+.msg-bubble{padding:10px 13px;border-radius:10px;font-size:12.5px;line-height:1.6}
+.msg.ia .msg-bubble{background:var(--surf2);border:1px solid var(--bdr);color:var(--txt);
+  border-top-left-radius:2px}
+.msg.user .msg-bubble{background:var(--blue);color:#fff;border-top-right-radius:2px}
+.msg-bubble b{color:var(--green)}
+.msg-bubble .alert-tag{display:inline-block;padding:1px 6px;border-radius:8px;
+  font-size:10px;font-weight:700;margin-right:3px}
+.msg-bubble .ok{background:rgba(16,185,129,.15);color:#10b981}
+.msg-bubble .warn{background:rgba(245,158,11,.15);color:#f59e0b}
+.msg-bubble .bad{background:rgba(239,68,68,.15);color:#ef4444}
+.msg-bubble ul{margin:6px 0 0 0;padding-left:16px}
+.msg-bubble li{margin-bottom:3px}
+.ia-input-area{padding:12px 16px;border-top:1px solid var(--bdr);background:var(--surf)}
+.ia-input-row{display:flex;gap:8px}
+.ia-input{flex:1;padding:9px 13px;background:var(--surf2);border:1px solid var(--bdr);
+  border-radius:20px;color:var(--txt);font-size:12.5px;outline:none;font-family:inherit}
+.ia-input:focus{border-color:var(--blue)}
+.ia-send{padding:9px 16px;background:var(--blue);color:#fff;border:none;border-radius:20px;
+  font-size:12px;font-weight:600;cursor:pointer;transition:opacity .2s}
+.ia-send:hover{opacity:.85}
+.ia-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ia-chip{padding:4px 10px;background:var(--surf2);border:1px solid var(--bdr);
+  border-radius:12px;font-size:11px;color:var(--muted);cursor:pointer;transition:all .2s}
+.ia-chip:hover{border-color:var(--blue);color:var(--txt)}
+.ia-typing{display:flex;align-items:center;gap:4px;padding:10px 13px}
+.ia-typing span{width:6px;height:6px;background:var(--muted);border-radius:50%;
+  animation:bounce .8s infinite ease-in-out}
+.ia-typing span:nth-child(2){animation-delay:.15s}
+.ia-typing span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}}
+.ia-alert-row{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px;
+  border-bottom:1px solid var(--bdr);background:var(--surf)}
+.ia-alert-pill{padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;cursor:pointer}
+
+
+/* ── CAPITAL DE TRABAJO OPERATIVO ── */
+.cto-section{margin-top:24px}
+.cto-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:10px 0}
+.cto-card{background:linear-gradient(135deg,var(--surf),var(--surf2));border:1px solid var(--bdr);border-radius:8px;
+  padding:14px 16px;text-align:center;position:relative;overflow:hidden}
+.cto-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.cto-card.positive::before{background:var(--green)}
+.cto-card.negative::before{background:var(--red)}
+.cto-card.neutral::before{background:var(--blue)}
+.cto-card.warn::before{background:#f59e0b}
+.cto-lbl{font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cto-val{font-size:16px;font-weight:700;color:var(--txt);line-height:1.1}
+.cto-unit{font-size:9px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cto-badge{display:inline-block;padding:2px 6px;border-radius:8px;font-size:9px;
+  font-weight:700;margin-top:4px}
+.cto-badge.ok{background:rgba(16,185,129,.15);color:#10b981}
+.cto-badge.warn{background:rgba(245,158,11,.15);color:#f59e0b}
+.cto-badge.bad{background:rgba(239,68,68,.15);color:#ef4444}
+.cto-timeline{display:flex;align-items:center;gap:0;margin:18px 0;
+  background:var(--surf);border:1px solid var(--bdr);border-radius:10px;overflow:hidden}
+.cto-phase{flex:1;padding:12px 8px;text-align:center;font-size:11px;position:relative}
+.cto-phase:not(:last-child)::after{content:'→';position:absolute;right:-7px;top:50%;
+  transform:translateY(-50%);font-size:14px;color:var(--muted);z-index:1}
+.cto-phase.compra{background:rgba(59,130,246,.08)}
+.cto-phase.cobro{background:rgba(139,92,246,.08)}
+.cto-phase.pago{background:rgba(16,185,129,.08)}
+.cto-phase.cce{background:rgba(245,158,11,.1);font-weight:700}
+.cto-phase-lbl{color:var(--muted);font-size:10px;margin-bottom:4px;text-transform:uppercase}
+.cto-phase-val{font-size:17px;font-weight:700;color:var(--txt)}
+.cto-phase-sub{font-size:10px;color:var(--muted);margin-top:2px}
+.cto-trend-wrap{margin-top:16px;background:var(--surf);border:1px solid var(--bdr);
+  border-radius:10px;padding:16px}
+.export-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+  margin-bottom:14px;padding:10px 14px;background:var(--surf);
+  border:1px solid var(--bdr);border-radius:8px}
+.export-bar span{font-size:12px;color:var(--muted);flex:1}
+
+@media(max-width:1200px){.kpi-grid{grid-template-columns:repeat(4,1fr)}.cto-grid{grid-template-columns:repeat(4,1fr)}}@media(max-width:1024px){.charts-grid{grid-template-columns:1fr 1fr}}@media(max-width:768px){.kpi-grid{grid-template-columns:repeat(4,1fr)}.charts-grid{grid-template-columns:1fr 1fr}.chart-full{grid-column:1/-1}}@media(max-width:480px){.kpi-grid{grid-template-columns:1fr 1fr}.cto-grid{grid-template-columns:repeat(2,1fr)}.charts-grid{grid-template-columns:1fr}}
+/* MODAL */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:var(--surf);border:1px solid var(--bdr);border-radius:12px;width:700px;max-width:97vw;max-height:92vh;overflow-y:auto;padding:24px;position:relative}
+.modal h2{font-size:15px;font-weight:700;margin-bottom:6px;color:#fff}
+.modal p{font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.6}
+.drop-zone{border:2px dashed var(--bdr);border-radius:8px;padding:32px 20px;text-align:center;cursor:pointer;transition:.15s;background:var(--surf2)}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--blue);background:var(--blue-bg)}
+.drop-zone .icon{font-size:36px;margin-bottom:8px}
+.drop-zone p{color:var(--muted);font-size:12px;margin:0}
+.drop-zone strong{color:var(--blue)}
+#file-input{display:none}
+.import-log{margin-top:14px;background:var(--surf2);border:1px solid var(--bdr);border-radius:6px;padding:10px 12px;font-size:11px;font-family:monospace;color:var(--txt);max-height:120px;overflow-y:auto;display:none}
+.import-log .ok{color:var(--green)}.import-log .warn{color:var(--yellow)}.import-log .err{color:var(--red)}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.progress-bar{height:4px;background:var(--bdr);border-radius:2px;margin-top:12px;display:none}
+.progress-bar .fill{height:100%;background:var(--blue);border-radius:2px;transition:width .3s}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-brand">Finance<span>Ratios</span></div>
+  <button class="tab-btn active" onclick="showTab('cfg')">&#9881; Configurar</button>
+  <button class="tab-btn" onclick="showTab('datos')">&#9998; Datos</button>
+  <button class="tab-btn" id="tab-dash" onclick="showTab('dash')">&#9641; Dashboard</button>
+  <button class="tab-btn" id="tab-ia" onclick="showTab('ia')">&#129302; Asesor IA</button>
+  <div class="nav-right">
+    <button class="btn btn-sm" onclick="openImport()">&#128196; Importar Excel</button>
+    <button class="btn btn-sm" onclick="limpiarTodo()" title="Borrar todos los datos">&#128465; Limpiar</button>
+    <button class="btn btn-primary btn-sm" onclick="showTab('dash')">&#9654; Ver Dashboard</button>
+  </div>
+</nav>
+
+<!-- ═══════════════════ MODAL IMPORTAR ═══════════════════ -->
+<div class="overlay" id="import-overlay" onclick="closeImportOutside(event)">
+  <div class="modal">
+    <h2>&#128196; Importar desde Excel</h2>
+    <p>Sube tu archivo <strong>plantilla_balance.xlsx</strong> o cualquier Excel con la misma estructura.<br>
+       La fila 4 debe tener los períodos (columnas B–F) y la columna A los nombres de los conceptos.</p>
+
+    <div class="drop-zone" id="drop-zone"
+         onclick="document.getElementById('file-input').click()"
+         ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+      <div class="icon">&#128196;</div>
+      <p><strong>Haz clic o arrastra tu archivo aquí</strong></p>
+      <p style="margin-top:4px;font-size:11px">Formatos: .xlsx, .xls, .csv</p>
+    </div>
+    <input type="file" id="file-input" accept=".xlsx,.xls,.csv" onchange="onFileSelected(event)">
+
+    <div class="progress-bar" id="progress-bar"><div class="fill" id="progress-fill" style="width:0%"></div></div>
+    <div class="import-log" id="import-log"></div>
+
+    <div id="step2-mapeo" style="display:none">
+      <div class="map-header">
+        <h4><span class="step-badge">2</span>Asignar conceptos</h4>
+        <span class="map-count" id="map-count">0 asignados</span>
+      </div>
+      <p style="font-size:11px;color:var(--muted);margin-bottom:8px">
+        Selecciona a qué concepto corresponde cada fila de tu Excel.
+        Las filas ya reconocidas aparecen pre-asignadas (en verde).
+      </p>
+      <div style="max-height:340px;overflow-y:auto;border:1px solid var(--bdr);border-radius:6px">
+        <table class="map-table" id="map-table">
+          <thead><tr>
+            <th style="width:38%">Etiqueta en tu Excel</th>
+            <th style="width:18%">Valor</th>
+            <th>Asignar a concepto</th>
+          </tr></thead>
+          <tbody id="map-tbody"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+        <button class="btn btn-sm" onclick="volverStep1()">&#8592; Volver</button>
+        <button class="btn btn-primary btn-sm" onclick="aplicarMapeo()">&#10003; Aplicar mapeo</button>
+        <span style="font-size:11px;color:var(--muted)" id="map-tip"></span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeImport()">Cancelar</button>
+      <button class="btn btn-sm" id="btn-agregar-import" style="display:none"
+        title="Agrega este periodo a los datos existentes sin borrarlos"
+        onclick="aplicarImport(true)">&#43; Agregar periodo</button>
+      <button class="btn btn-primary" id="btn-aplicar-import" style="display:none"
+        onclick="aplicarImport(false)">&#10003; Aplicar (reemplazar)</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ TAB: CONFIGURAR ═══════════════════ -->
+<div id="panel-cfg" class="panel active">
+  <div class="cfg-card">
+    <h2>Tipo de Período</h2>
+    <div class="radio-group" id="tipo-periodo-group">
+      <label class="radio-opt selected" id="opt-anual">
+        <input type="radio" name="tipo" value="anual" checked onchange="onTipoChange()">
+        &#128197; Anual
+      </label>
+      <label class="radio-opt" id="opt-mensual">
+        <input type="radio" name="tipo" value="mensual" onchange="onTipoChange()">
+        &#128336; Mensual
+      </label>
+    </div>
+  </div>
+
+  <div class="cfg-card">
+    <h2>Configuración de Períodos</h2>
+    <div class="field-row">
+      <div>
+        <label>Número de períodos</label>
+        <input type="number" id="num-periodos" min="1" max="24" value="3" oninput="generarPeriodos()">
+      </div>
+      <div id="cfg-anual">
+        <label>Año inicial</label>
+        <input type="number" id="anio-inicio" min="2000" max="2099" value="2022" oninput="generarPeriodos()">
+      </div>
+      <div id="cfg-mensual" style="display:none">
+        <label>Mes inicial</label>
+        <select id="mes-inicio" onchange="generarPeriodos()">
+          <option value="0">Enero</option><option value="1">Febrero</option>
+          <option value="2">Marzo</option><option value="3">Abril</option>
+          <option value="4">Mayo</option><option value="5">Junio</option>
+          <option value="6">Julio</option><option value="7">Agosto</option>
+          <option value="8">Septiembre</option><option value="9">Octubre</option>
+          <option value="10">Noviembre</option><option value="11">Diciembre</option>
+        </select>
+      </div>
+      <div id="cfg-mensual-anio" style="display:none">
+        <label>Año inicial</label>
+        <input type="number" id="anio-inicio-m" min="2000" max="2099" value="2024" oninput="generarPeriodos()">
+      </div>
+    </div>
+    <label style="margin-bottom:6px;display:block">Vista previa de etiquetas generadas</label>
+    <div class="periodo-chips" id="chips-preview"></div>
+  </div>
+
+  <div class="cfg-card">
+    <h2>Etiquetas Personalizadas (opcional)</h2>
+    <p style="color:var(--muted);font-size:12px;margin-bottom:12px">Edita las etiquetas generadas si necesitas nombres específicos (ej. Q1-2024, Cierre 2023, etc.)</p>
+    <div id="etiquetas-custom" class="field-row"></div>
+  </div>
+
+  <div style="display:flex;gap:10px;justify-content:flex-end">
+    <button class="btn btn-primary" onclick="aplicarConfig()">&#9654; Aplicar y continuar con datos</button>
+  </div>
+</div>
+
+<!-- ═══════════════════ TAB: DATOS ═══════════════════ -->
+<div id="panel-datos" class="panel">
+  <div class="status-bar" id="status-datos">
+    <div class="status-dot" style="background:var(--yellow)" id="status-dot-datos"></div>
+    <span id="status-txt-datos">Configura los períodos primero</span>
+  </div>
+  <div class="periodo-tabs" id="periodo-tabs"></div>
+  <div id="form-container">
+    <div class="empty">
+      <div class="icon">&#9998;</div>
+      <p>Aplica la configuración de períodos para comenzar a ingresar datos.</p>
+      <button class="btn btn-primary" onclick="showTab('cfg')">&#8592; Configurar períodos</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ TAB: DASHBOARD ═══════════════════ -->
+<div id="panel-dash" class="panel">
+  <div id="dash-container">
+    <div class="empty">
+      <div class="icon">&#9641;</div>
+      <p>Ingresa datos en al menos un período para ver el dashboard.</p>
+      <button class="btn btn-primary" onclick="showTab('datos')">&#9998; Ingresar datos</button>
+    </div>
+  </div>
+</div>
+<!-- ── ASESOR IA ─────────────────────────────── -->
+<div id="panel-ia" class="panel">
+  <div id="ia-alerts" class="ia-alert-row" style="display:none"></div>
+  <div class="ia-layout">
+    <!-- sidebar: memory & context -->
+    <div class="ia-sidebar">
+      <div class="ia-sidebar-head">
+        <h3>&#129302; Asesor IA</h3>
+        <p>Análisis + sugerencias en tiempo real</p>
+      </div>
+      <div class="ia-memory">
+        <div class="ia-memory-title">Contexto aprendido</div>
+        <div id="ia-mem-tags"></div>
+        <div id="ia-mem-empty" style="font-size:11px;color:var(--muted);margin-top:6px">
+          Cuéntame sobre tu empresa para análisis personalizado.
+        </div>
+      </div>
+      <div class="ia-ctx-form">
+        <label>Sector / industria</label>
+        <select id="ia-sector" onchange="iaAprender('sector',this.value)">
+          <option value="">&#8212; Seleccionar &#8212;</option>
+          <option value="comercio">Comercio / Retail</option>
+          <option value="manufactura">Manufactura</option>
+          <option value="servicios">Servicios</option>
+          <option value="construccion">Construcción</option>
+          <option value="agro">Agropecuario</option>
+          <option value="financiero">Financiero</option>
+          <option value="salud">Salud</option>
+          <option value="tecnologia">Tecnología</option>
+          <option value="sindicato">Sindicato / Asociación</option>
+        </select>
+        <label>Nombre de la empresa</label>
+        <input id="ia-empresa" type="text" placeholder="Ej: Empresa XYZ S.A."
+          onblur="if(this.value) iaAprender('empresa',this.value)">
+        <label>Notas adicionales</label>
+        <input id="ia-nota" type="text" placeholder="Ej: empresa en crecimiento..."
+          onblur="if(this.value.trim()) iaAprender('nota_'+Date.now(),this.value.trim())">
+      </div>
+    </div>
+    <!-- main chat -->
+    <div class="ia-main">
+      <div class="ia-msgs" id="ia-msgs"></div>
+      <div class="ia-input-area">
+        <div class="ia-input-row">
+          <input class="ia-input" id="ia-input" type="text"
+            placeholder="Pregúntame sobre ratios, tendencias o qué mejorar..."
+            onkeydown="if(event.key==='Enter')iaEnviar()">
+          <button class="ia-send" onclick="iaEnviar()">Enviar</button>
+        </div>
+        <div class="ia-chips" id="ia-chips"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<script>
+// ════════════════════════════════════════════════════════
+//  CONSTANTES
+// ════════════════════════════════════════════════════════
+const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const CAMPOS = [
+  {sec:'Balance General', subsec:'Activo Corriente', key:'caja',                  lbl:'Caja y Equivalentes'},
+  {sec:'Balance General', subsec:'Activo Corriente', key:'cuentas_por_cobrar',    lbl:'Cuentas por Cobrar'},
+  {sec:'Balance General', subsec:'Activo Corriente', key:'inventarios',           lbl:'Inventarios'},
+  {sec:'Balance General', subsec:'Activo Corriente', key:'otros_activo_corriente',lbl:'Otros Activos Corrientes'},
+  {sec:'Balance General', subsec:'Activo No Corriente', key:'activos_fijos',      lbl:'Activos Fijos Netos'},
+  {sec:'Balance General', subsec:'Activo No Corriente', key:'otros_activo_nc',    lbl:'Otros Activos No Corrientes'},
+  {sec:'Balance General', subsec:'Pasivo Corriente', key:'cuentas_por_pagar',     lbl:'Cuentas por Pagar'},
+  {sec:'Balance General', subsec:'Pasivo Corriente', key:'deuda_cp',              lbl:'Deuda Corto Plazo'},
+  {sec:'Balance General', subsec:'Pasivo Corriente', key:'otros_pasivo_corriente',lbl:'Otros Pasivos Corrientes'},
+  {sec:'Balance General', subsec:'Pasivo No Corriente', key:'deuda_lp',           lbl:'Deuda Largo Plazo'},
+  {sec:'Balance General', subsec:'Pasivo No Corriente', key:'otros_pasivo_nc',    lbl:'Otros Pasivos No Corrientes'},
+  {sec:'Balance General', subsec:'Patrimonio',       key:'patrimonio',            lbl:'Patrimonio Neto'},
+  {sec:'Estado de Resultados', subsec:'Ingresos',    key:'ventas',                lbl:'Ventas / Ingresos Netos'},
+  {sec:'Estado de Resultados', subsec:'Costos',      key:'costo_ventas',          lbl:'Costo de Ventas'},
+  {sec:'Estado de Resultados', subsec:'Gastos',      key:'gastos_operativos',     lbl:'Gastos Operativos (sin D&A)'},
+  {sec:'Estado de Resultados', subsec:'Gastos',      key:'depreciacion',          lbl:'Depreciación & Amortización'},
+  {sec:'Estado de Resultados', subsec:'Financiero',  key:'intereses',             lbl:'Gastos por Intereses'},
+  {sec:'Estado de Resultados', subsec:'Financiero',  key:'impuestos',             lbl:'Impuesto a la Renta'},
+  {sec:'Estado de Resultados', subsec:'Resultado',   key:'utilidad_neta',         lbl:'Utilidad Neta'},
+];
+
+// Prefijos contables por campo — permite mostrar detalle importado en TODOS los campos
+var PREFIJOS_CAMPOS = {
+  caja:                    {prefijos:['1-01-10'],          col:'invAct', lmPos:true},
+  cuentas_por_cobrar:      {prefijos:['1-01-30'],          col:'invAct', lmPos:true},
+  inventarios:             {prefijos:['1-01-50'],          col:'invAct', lmPos:true},
+  otros_activo_corriente:  {prefijos:['1-01-70','1-01-80'],col:'invAct', lmPos:true},
+  activos_fijos:           {prefijos:['1-03'],             col:'invAct', lmPos:true},
+  otros_activo_nc:         {prefijos:['1-04'],             col:'invAct', lmPos:true},
+  cuentas_por_pagar:       {prefijos:['2-06-30'],          col:'invPas', lmPos:false},
+  deuda_cp:                {prefijos:['2-06-10'],          col:'invPas', lmPos:false},
+  otros_pasivo_corriente:  {prefijos:['2-06-50','2-06-70'],col:'invPas', lmPos:false},
+  deuda_lp:                {prefijos:['2-07'],             col:'invPas', lmPos:false},
+  patrimonio:              {prefijos:['3-01'],             col:'invPas', lmPos:false},
+  ventas:                  {prefijos:['5'],                col:'resGan', lmPos:false},
+  costo_ventas:            {prefijos:['4-10'],             col:'resPer', lmPos:true},
+  gastos_operativos:       {prefijos:['4-20','4-30'],      col:'resPer', lmPos:true},
+  depreciacion:            {prefijos:['4-42'],             col:'resPer', lmPos:true},
+  intereses:               {prefijos:['4-40'],             col:'resPer', lmPos:true},
+  impuestos:               {prefijos:['4-44'],             col:'resPer', lmPos:true}
+};
+
+// Sub-cuentas manuales para Activo Corriente (cuando NO hay importación)
+var DETALLE_AC = {
+  caja: [
+    {key:'caja_efectivo', lbl:'Efectivo en caja'},
+    {key:'caja_banco',    lbl:'Banco cta. corriente'},
+    {key:'caja_deposito', lbl:'Depósitos a plazo'},
+    {key:'caja_ffmm',     lbl:'Fondos mutuos / inv. líquidas'}
+  ],
+  cuentas_por_cobrar: [
+    {key:'cxc_clientes',  lbl:'Clientes'},
+    {key:'cxc_doc',       lbl:'Documentos por cobrar'},
+    {key:'cxc_deudores',  lbl:'Deudores varios'},
+    {key:'cxc_prov',      lbl:'(−) Prov. deuda incobrable'}
+  ],
+  inventarios: [
+    {key:'inv_merch',     lbl:'Mercaderías'},
+    {key:'inv_mp',        lbl:'Materias primas'},
+    {key:'inv_pp',        lbl:'Productos en proceso'},
+    {key:'inv_pt',        lbl:'Productos terminados'}
+  ],
+  otros_activo_corriente: [
+    {key:'otac_iva',      lbl:'IVA crédito fiscal'},
+    {key:'otac_ppago',    lbl:'Gastos anticipados'},
+    {key:'otac_imp',      lbl:'Impuestos por recuperar'},
+    {key:'otac_otros',    lbl:'Otros activos corrientes'}
+  ]
+};
+
+// ════════════════════════════════════════════════════════
+//  ESTADO GLOBAL
+// ════════════════════════════════════════════════════════
+let STATE = {
+  tipo: 'anual',
+  periodos: [],
+  datos: {},
+  mesAnio: null,   // {label: {key: value, ...}}
+};
+let charts = {};
+
+function saveState() { try { localStorage.setItem('finratios_v2', JSON.stringify(STATE)); } catch(e){} }
+function loadState() {
+  try {
+    const s = localStorage.getItem('finratios_v2');
+    if (s) STATE = JSON.parse(s);
+  } catch(e){}
+}
+
+// ════════════════════════════════════════════════════════
+//  NAVEGACIÓN
+// ════════════════════════════════════════════════════════
+function showTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  const idx = {cfg:0,datos:1,dash:2,ia:3}[name];
+  document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+  if (name === 'dash') renderDashboard();
+  if (name === 'datos') renderFormTabs();
+  if (name === 'ia') iaInit();
+}
+
+// ════════════════════════════════════════════════════════
+//  CONFIGURACIÓN
+// ════════════════════════════════════════════════════════
+function onTipoChange() {
+  STATE.tipo = document.querySelector('input[name=tipo]:checked').value;
+  document.getElementById('opt-anual').classList.toggle('selected', STATE.tipo==='anual');
+  document.getElementById('opt-mensual').classList.toggle('selected', STATE.tipo==='mensual');
+  document.getElementById('cfg-anual').style.display     = STATE.tipo==='anual'   ? '' : 'none';
+  document.getElementById('cfg-mensual').style.display   = STATE.tipo==='mensual' ? '' : 'none';
+  document.getElementById('cfg-mensual-anio').style.display = STATE.tipo==='mensual' ? '' : 'none';
+  const maxN = STATE.tipo==='anual' ? 10 : 24;
+  document.getElementById('num-periodos').max = maxN;
+  generarPeriodos();
+}
+
+function generarPeriodos() {
+  const n = Math.min(parseInt(document.getElementById('num-periodos').value)||1,
+                     STATE.tipo==='anual' ? 10 : 24);
+  const labels = [];
+  if (STATE.tipo === 'anual') {
+    const y0 = parseInt(document.getElementById('anio-inicio').value)||2022;
+    for (let i=0;i<n;i++) labels.push(String(y0+i));
+  } else {
+    const m0 = parseInt(document.getElementById('mes-inicio').value)||0;
+    const y0 = parseInt(document.getElementById('anio-inicio-m').value)||2024;
+    for (let i=0;i<n;i++) {
+      const tot = m0+i;
+      labels.push(MESES[tot%12]+'-'+(y0+Math.floor(tot/12)));
+    }
+  }
+  // Actualizar chips preview
+  const chips = document.getElementById('chips-preview');
+  chips.innerHTML = labels.map((l,i) => `<span class="chip active">${l}</span>`).join('');
+  // Actualizar campos de etiqueta personalizada
+  const cust = document.getElementById('etiquetas-custom');
+  cust.innerHTML = labels.map((l,i) => `
+    <div><div class="f-lbl">Período ${i+1}</div>
+    <input type="text" id="lbl-${i}" value="${l}" oninput="actualizarChip(${i})"></div>`).join('');
+}
+
+function actualizarChip(i) {
+  const chips = document.querySelectorAll('#chips-preview .chip');
+  if (chips[i]) chips[i].textContent = document.getElementById('lbl-'+i).value || '—';
+}
+
+function aplicarConfig() {
+  const n = Math.min(parseInt(document.getElementById('num-periodos').value)||1,
+                     STATE.tipo==='anual' ? 10 : 24);
+  const labels = [];
+  for (let i=0;i<n;i++) {
+    const v = document.getElementById('lbl-'+i);
+    labels.push(v ? v.value.trim() || `P${i+1}` : `P${i+1}`);
+  }
+  // Preservar datos de períodos que coincidan
+  const nuevos = {};
+  labels.forEach(l => { nuevos[l] = STATE.datos[l] || {}; });
+  STATE.periodos = labels;
+  STATE.datos = nuevos;
+  saveState();
+  showTab('datos');
+}
+
+// ════════════════════════════════════════════════════════
+//  FORMULARIO DE DATOS
+// ════════════════════════════════════════════════════════
+let activePeriodo = 0;
+
+function renderFormTabs() {
+  if (!STATE.periodos.length) return;
+  updateStatusDatos();
+  const tabs = document.getElementById('periodo-tabs');
+  tabs.innerHTML = STATE.periodos.map((p,i) => {
+    const hasData = Object.values(STATE.datos[p]||{}).some(v=>v>0);
+    return `<button class="ptab${hasData?' has-data':''}${i===activePeriodo?' active':''}" onclick="selectPeriodo(${i})">
+      <span class="dot"></span>${p}</button>`;
+  }).join('');
+  // Botón copiar
+  if (activePeriodo > 0) {
+    tabs.innerHTML += `<button class="btn btn-sm" style="margin-left:8px" onclick="copiarAnterior()">
+      &#128203; Copiar de ${STATE.periodos[activePeriodo-1]}</button>`;
+  }
+  renderForm(STATE.periodos[activePeriodo]);
+}
+
+function selectPeriodo(i) {
+  activePeriodo = i;
+  renderFormTabs();
+}
+
+function copiarAnterior() {
+  if (activePeriodo < 1) return;
+  const src = STATE.periodos[activePeriodo-1];
+  const dst = STATE.periodos[activePeriodo];
+  STATE.datos[dst] = {...(STATE.datos[src]||{})};
+  saveState();
+  renderForm(dst);
+  renderFormTabs();
+}
+
+function renderForm(periodo) {
+  var d = STATE.datos[periodo] || {};
+  var container = document.getElementById('form-container');
+  var secs = {};
+  CAMPOS.forEach(function(c) {
+    var k = c.sec + '___' + c.subsec;
+    if (!secs[k]) secs[k] = {sec:c.sec, subsec:c.subsec, campos:[]};
+    secs[k].campos.push(c);
+  });
+  var html = '';
+  var lastSec = '';
+  Object.values(secs).forEach(function(s) {
+    if (s.sec !== lastSec) {
+      html += '<div style="font-size:12px;font-weight:700;color:var(--blue);margin:14px 0 6px;border-left:3px solid var(--blue);padding-left:8px">' + s.sec + '</div>';
+      lastSec = s.sec;
+    }
+    html += '<div class="form-section"><div class="form-sec-hdr" onclick="toggleSec(this)"><span>' + s.subsec + '</span><span style="color:var(--muted);font-size:11px">▼</span></div><div class="form-sec-body">';
+    // First pass: render all field inputs
+    s.campos.forEach(function(c) {
+      var manualDet = DETALLE_AC[c.key];
+      var hasManualData = manualDet && manualDet.some(function(sd){ return d[sd.key] > 0; });
+      var importDet = d._cuentas_detalle && d._cuentas_detalle[c.key] && d._cuentas_detalle[c.key].length > 0;
+      var hasDet = importDet || !!manualDet;
+      var autoSum = hasManualData ? ' auto-sum' : '';
+      html += '<div class="field field-with-detail">';
+      html += '<div class="f-lbl">' + c.lbl;
+      if (hasDet) html += ' <button class="detail-toggle" title="Ver cuentas" onclick="toggleDetalle(this,\'' + c.key + '\',\'' + periodo + '\')" type="button">&#9660; cuentas</button>';
+      html += '</div>';
+      html += '<input type="number" step="any" placeholder="0" value="' + (d[c.key]||'') + '" data-key="' + c.key + '" data-periodo="' + periodo + '" oninput="onFieldChange(this)" class="' + autoSum + '" id="inp-' + periodo + '-' + c.key + '">';
+      html += '</div>';
+    });
+    // Second pass: render detail panels as full-width siblings inside form-sec-body
+    s.campos.forEach(function(c) {
+      var manualDet = DETALLE_AC[c.key];
+      var importDet = d._cuentas_detalle && d._cuentas_detalle[c.key] && d._cuentas_detalle[c.key].length > 0;
+      var hasDet = importDet || !!manualDet;
+      if (!hasDet) return;
+      html += '<div class="detail-rows hidden" id="det-' + periodo + '-' + c.key + '" style="grid-column:1/-1">';
+      html += '<div style="font-size:10px;font-weight:700;color:var(--blue);margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Detalle: ' + c.lbl + '</div>';
+      if (importDet) {
+        html += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px">';
+        d._cuentas_detalle[c.key].forEach(function(ac) {
+          html += '<div class="det-field">';
+          html += '<div class="det-lbl"><span style="color:var(--blue);font-family:monospace;font-size:10px">' + ac.code + '</span>  ' + ac.nombre + '</div>';
+          html += '<input type="text" readonly value="' + ac.valor.toLocaleString('es-CL') + '" style="background:var(--bg);border:1px solid var(--bdr);border-radius:6px;color:#e2e8f0;font-size:12px;padding:5px 8px;width:100%;cursor:default;text-align:right">';
+          html += '</div>';
+        });
+        html += '</div>';
+        html += '<div style="font-size:10px;color:var(--muted);padding-top:6px;margin-top:4px;border-top:1px solid var(--bdr)">&#128274; Solo lectura — datos del archivo importado</div>';
+      } else if (manualDet) {
+        html += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px">';
+        manualDet.forEach(function(sd) {
+          html += '<div class="det-field"><div class="det-lbl">' + sd.lbl + '</div>';
+          html += '<input type="number" step="any" placeholder="0" value="' + (d[sd.key]||'') + '" data-key="' + sd.key + '" data-parent="' + c.key + '" data-periodo="' + periodo + '" oninput="onDetalleChange(this)">';
+          html += '</div>';
+        });
+        html += '</div>';
+      }
+      html += '</div>';
+    });
+    html += '</div></div>';
+  });
+  container.innerHTML = html;
+  // Restore open detail panels
+  if (d._openDetalle) {
+    d._openDetalle.forEach(function(key) {
+      var btn = document.querySelector('.detail-toggle[onclick*="' + key + '"]');
+      if (btn) { btn.classList.add('open'); btn.textContent = '▲ detalle'; var panel = document.getElementById('det-' + periodo + '-' + key); if (panel) panel.classList.remove('hidden'); }
+    });
+  }
+}
+
+function toggleSec(hdr) {
+  var body = hdr.nextElementSibling;
+  var icon = hdr.querySelector('span:last-child');
+  body.style.display = body.style.display === 'none' ? '' : 'none';
+  icon.textContent = body.style.display === 'none' ? '▶' : '▼';
+}
+
+function toggleDetalle(btn, key, periodo) {
+  var panel = document.getElementById('det-' + periodo + '-' + key);
+  if (!panel) return;
+  var isOpen = !panel.classList.contains('hidden');
+  if (isOpen) {
+    panel.classList.add('hidden');
+    btn.textContent = '▼ detalle';
+    btn.classList.remove('open');
+  } else {
+    panel.classList.remove('hidden');
+    btn.textContent = '▲ detalle';
+    btn.classList.add('open');
+  }
+  // Persist open state
+  var d = STATE.datos[periodo] || {};
+  if (!d._openDetalle) d._openDetalle = [];
+  if (isOpen) { d._openDetalle = d._openDetalle.filter(function(k){ return k !== key; }); }
+  else { if (d._openDetalle.indexOf(key) < 0) d._openDetalle.push(key); }
+  STATE.datos[periodo] = d;
+}
+
+function onDetalleChange(input) {
+  var periodo = input.dataset.periodo;
+  var parentKey = input.dataset.parent;
+  var subKey = input.dataset.key;
+  if (!STATE.datos[periodo]) STATE.datos[periodo] = {};
+  STATE.datos[periodo][subKey] = parseFloat(input.value) || 0;
+  // Sum all sub-fields for parent
+  var det = DETALLE_AC[parentKey];
+  var total = 0;
+  det.forEach(function(sd) { total += (STATE.datos[periodo][sd.key] || 0); });
+  STATE.datos[periodo][parentKey] = total;
+  // Update parent input display
+  var parentInp = document.getElementById('inp-' + periodo + '-' + parentKey);
+  if (parentInp) {
+    parentInp.value = total || '';
+    parentInp.classList.toggle('auto-sum', total > 0);
+  }
+  saveState();
+  updateStatusDatos();
+  var idx = STATE.periodos.indexOf(periodo);
+  var tabs = document.querySelectorAll('.ptab');
+  if (tabs[idx]) {
+    var hasData = Object.values(STATE.datos[periodo]).some(function(v){ return typeof v === 'number' && v > 0; });
+    tabs[idx].classList.toggle('has-data', hasData);
+  }
+}
+
+function onFieldChange(input) {
+  const p = input.dataset.periodo;
+  const k = input.dataset.key;
+  if (!STATE.datos[p]) STATE.datos[p] = {};
+  STATE.datos[p][k] = parseFloat(input.value) || 0;
+  saveState();
+  updateStatusDatos();
+  // Update tab dot
+  const idx = STATE.periodos.indexOf(p);
+  const tabs = document.querySelectorAll('.ptab');
+  if (tabs[idx]) {
+    const hasData = Object.values(STATE.datos[p]).some(v=>v>0);
+    tabs[idx].classList.toggle('has-data', hasData);
+  }
+}
+
+function updateStatusDatos() {
+  const total = STATE.periodos.length;
+  const conData = STATE.periodos.filter(p => Object.values(STATE.datos[p]||{}).some(v=>v>0)).length;
+  const dot = document.getElementById('status-dot-datos');
+  const txt = document.getElementById('status-txt-datos');
+  if (!total) { dot.style.background='var(--yellow)'; txt.textContent='Sin períodos configurados'; return; }
+  dot.style.background = conData===total ? 'var(--green)' : conData>0 ? 'var(--yellow)' : 'var(--red)';
+  txt.textContent = `${conData} de ${total} período(s) con datos · ${total-conData} pendiente(s)`;
+}
+
+// ════════════════════════════════════════════════════════
+//  LÓGICA DE RATIOS (JS)
+// ════════════════════════════════════════════════════════
+function completarDerivados(d) {
+  d = Object.assign({}, d);
+  const g = k => d[k]||0;
+  d.activo_corriente    = g('caja')+g('cuentas_por_cobrar')+g('inventarios')+g('otros_activo_corriente');
+  d.activo_no_corriente = g('activos_fijos')+g('otros_activo_nc');
+  d.activo_total        = d.activo_corriente+d.activo_no_corriente;
+  d.pasivo_corriente    = g('cuentas_por_pagar')+g('deuda_cp')+g('otros_pasivo_corriente');
+  d.pasivo_no_corriente = g('deuda_lp')+g('otros_pasivo_nc');
+  d.pasivo_total        = d.pasivo_corriente+d.pasivo_no_corriente;
+  d.utilidad_bruta      = g('ventas')-g('costo_ventas');
+  d.ebit                = d.utilidad_bruta-g('gastos_operativos')-g('depreciacion');
+  d.ebitda              = d.ebit+g('depreciacion');
+  d.utilidad_neta       = g('utilidad_neta')||d.ebit-g('intereses')-g('impuestos');
+  return d;
+}
+
+function div(a,b){ return b===0||b==null ? null : a/b; }
+
+function calcularRatios(raw) {
+  const d = completarDerivados(raw);
+  const g = k => d[k]||0;
+  const dias_inv  = div(365*g('inventarios'), g('costo_ventas'));
+  const dias_cob  = div(365*g('cuentas_por_cobrar'), g('ventas'));
+  const dias_pago = div(365*g('cuentas_por_pagar'), g('costo_ventas'));
+  const cce = (dias_inv!=null&&dias_cob!=null&&dias_pago!=null) ? dias_inv+dias_cob-dias_pago : null;
+  return {
+    _d: d,
+    Liquidez: {
+      'Ratio Corriente':    {val:div(d.activo_corriente,d.pasivo_corriente),  u:'x',   ref:'>1.5', dir:'gte', ref_n:1.5},
+      'Prueba Ácida':       {val:div(d.activo_corriente-g('inventarios'),d.pasivo_corriente), u:'x', ref:'>1.0', dir:'gte', ref_n:1.0},
+      'Ratio de Caja':      {val:div(g('caja'),d.pasivo_corriente),           u:'x',   ref:'>0.2', dir:'gte', ref_n:0.2},
+      'Capital de Trabajo': {val:d.activo_corriente-d.pasivo_corriente,       u:'$',   ref:'positivo', dir:'gte', ref_n:0},
+    },
+    Endeudamiento: {
+      'Deuda / Patrimonio': {val:div(d.pasivo_total,g('patrimonio')),          u:'x',   ref:'<2.0', dir:'lte', ref_n:2},
+      'Ratio Endeudamiento':{val:div(d.pasivo_total,d.activo_total)*100,       u:'%',   ref:'<50%', dir:'lte', ref_n:50},
+      'Solvencia':          {val:div(d.activo_total,d.pasivo_total),           u:'x',   ref:'>1.5', dir:'gte', ref_n:1.5},
+      'Apalancamiento':     {val:div(d.activo_total,g('patrimonio')),          u:'x',   ref:'ref',  dir:'gte', ref_n:0},
+      'Cobertura Intereses':{val:div(d.ebit,g('intereses')),                   u:'x',   ref:'>3.0', dir:'gte', ref_n:3},
+      'Deuda Neta / EBITDA':{val:div(d.pasivo_total-g('caja'),d.ebitda),       u:'x',   ref:'<3.0', dir:'lte', ref_n:3},
+    },
+    Rentabilidad: {
+      'Margen Bruto':       {val:div(d.utilidad_bruta,g('ventas'))*100,        u:'%',   ref:'>30%', dir:'gte', ref_n:30},
+      'Margen EBITDA':      {val:div(d.ebitda,g('ventas'))*100,                u:'%',   ref:'>15%', dir:'gte', ref_n:15},
+      'Margen Operativo':   {val:div(d.ebit,g('ventas'))*100,                  u:'%',   ref:'>10%', dir:'gte', ref_n:10},
+      'Margen Neto':        {val:div(d.utilidad_neta,g('ventas'))*100,         u:'%',   ref:'>5%',  dir:'gte', ref_n:5},
+      'ROA':                {val:div(d.utilidad_neta,d.activo_total)*100,       u:'%',   ref:'>5%',  dir:'gte', ref_n:5},
+      'ROE':                {val:div(d.utilidad_neta,g('patrimonio'))*100,      u:'%',   ref:'>10%', dir:'gte', ref_n:10},
+      'ROCE':               {val:div(d.ebit,d.activo_total-d.pasivo_corriente)*100, u:'%', ref:'>10%', dir:'gte', ref_n:10},
+    },
+    'Actividad / Eficiencia': {
+      'Rotación Activos':   {val:div(g('ventas'),d.activo_total),              u:'x',   ref:'>1.0', dir:'gte', ref_n:1},
+      'Rotación Inventarios':{val:div(g('costo_ventas'),g('inventarios')),     u:'x',   ref:'alto', dir:'gte', ref_n:0},
+      'Días Inventario':    {val:dias_inv,                                      u:'días',ref:'<60',  dir:'lte', ref_n:60},
+      'Días Cobro (DSO)':   {val:dias_cob,                                      u:'días',ref:'<45',  dir:'lte', ref_n:45},
+      'Días Pago (DPO)':    {val:dias_pago,                                     u:'días',ref:'>30',  dir:'gte', ref_n:30},
+      'Ciclo CCE':          {val:cce,                                            u:'días',ref:'bajo', dir:'lte', ref_n:60},
+    },
+  };
+}
+
+// ════════════════════════════════════════════════════════
+//  DASHBOARD
+// ════════════════════════════════════════════════════════
+function semaforo(val, dir, ref_n) {
+  if (val===null) return 'gray';
+  if (dir==='gte') return val>=ref_n?'green':val>=ref_n*0.7?'yellow':'red';
+  return val<=ref_n?'green':val<=ref_n*1.3?'yellow':'red';
+}
+const DOT_CLR = {green:'#10b981',yellow:'#f59e0b',red:'#ef4444',gray:'#253448'};
+
+function fmtV(v, u, digits) {
+  if (v===null||isNaN(v)) return 'N/D';
+  const d = digits !== undefined ? digits : (u==='%'||u==='días'?1:2);
+  if (u==='$') return v.toLocaleString('es-ES',{minimumFractionDigits:0,maximumFractionDigits:0});
+  return v.toFixed(d) + (u==='x'?' x':u==='%'?'%':u==='días'?' d':'');
+}
+
+
+// ════════════════════════════════════════════════════════════════════
+//  CAPITAL DE TRABAJO OPERATIVO (CTO)
+// ════════════════════════════════════════════════════════════════════
+
+// ════════════════════════════════════════════════════════════════════
+//  EXPORTAR A EXCEL
+// ════════════════════════════════════════════════════════════════════
+function exportarExcel() {
+  if (!window.XLSX) { alert('SheetJS no disponible. Verifica conexión a internet.'); return; }
+  const activePeriodos = STATE.periodos.filter(p => Object.values(STATE.datos[p]||{}).some(v=>v>0));
+  if (!activePeriodos.length) { alert('No hay datos para exportar.'); return; }
+
+  const wb = XLSX.utils.book_new();
+
+  // ── Hoja 1: Ratios ──────────────────────────────────────────────
+  const allRatios = activePeriodos.map(p => calcularRatios(STATE.datos[p]||{}));
+  const ratioRows = [['Indicador', 'Categoría', ...activePeriodos, 'Referencia', 'Unidad']];
+  const groups = ['Liquidez','Endeudamiento','Rentabilidad','Actividad / Eficiencia'];
+  groups.forEach(grp => {
+    const g = allRatios[0][grp] || {};
+    Object.entries(g).forEach(([name, def]) => {
+      const row = [name, grp];
+      activePeriodos.forEach((p, i) => {
+        const v = (allRatios[i][grp]||{})[name]?.val;
+        row.push(v !== null && !isNaN(v) ? Math.round(v * 100) / 100 : '');
+      });
+      row.push(def.ref || '', def.u || '');
+      ratioRows.push(row);
+    });
+  });
+  const ws1 = XLSX.utils.aoa_to_sheet(ratioRows);
+  ws1['!cols'] = [{wch:30},{wch:22}, ...activePeriodos.map(()=>({wch:14})), {wch:12},{wch:8}];
+  XLSX.utils.book_append_sheet(wb, ws1, 'Ratios');
+
+  // ── Hoja 2: Capital de Trabajo ──────────────────────────────────
+  const ctoRows = [['Indicador', ...activePeriodos, 'Unidad']];
+  const ctoLabels = [
+    ['Días Inventario (DI)',    'di',          'días'],
+    ['Días Cobro - DSO',        'dso',         'días'],
+    ['Días Pago - DPO',         'dpo',         'días'],
+    ['Ciclo de Caja (CCC)',     'cce',         'días'],
+    ['NOF (Cap. Operativo)',    'nof',         '$'],
+    ['Fondo de Maniobra',       'fm',          '$'],
+    ['Brecha NOF-FM',           'brecha',      '$'],
+    ['Cap. Trabajo Neto',       'ctn',         '$'],
+    ['Intensidad CTO',          'intensidad',  '%'],
+  ];
+  ctoLabels.forEach(([lbl, key, unit]) => {
+    const row = [lbl];
+    activePeriodos.forEach(p => {
+      const c = calcularCTO(STATE.datos[p]||{});
+      const v = c[key];
+      row.push(v !== null && !isNaN(v) ? Math.round(v) : '');
+    });
+    row.push(unit);
+    ctoRows.push(row);
+  });
+  const ws2 = XLSX.utils.aoa_to_sheet(ctoRows);
+  ws2['!cols'] = [{wch:28}, ...activePeriodos.map(()=>({wch:16})), {wch:8}];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Capital de Trabajo');
+
+  // ── Hoja 3: Datos Base ──────────────────────────────────────────
+  const CAMPO_LABELS = {
+    caja:'Caja y Equivalentes', cuentas_por_cobrar:'Cuentas por Cobrar',
+    inventarios:'Inventarios', otros_activo_corriente:'Otros Activos Corrientes',
+    activos_fijos:'Activos Fijos Netos', otros_activo_nc:'Otros Activos NC',
+    deuda_cp:'Deuda Corto Plazo', cuentas_por_pagar:'Cuentas por Pagar',
+    otros_pasivo_corriente:'Otros Pasivos Corrientes', deuda_lp:'Deuda Largo Plazo',
+    patrimonio:'Patrimonio Neto', ventas:'Ventas / Ingresos',
+    costo_ventas:'Costo de Ventas', gastos_operativos:'Gastos Operativos (sin D&A)',
+    depreciacion:'Depreciación y Amort.', intereses:'Gastos por Intereses',
+    impuestos:'Impuesto a la Renta', utilidad_neta:'Utilidad Neta',
+  };
+  const datosRows = [['Campo', ...activePeriodos]];
+  Object.entries(CAMPO_LABELS).forEach(([key, lbl]) => {
+    const row = [lbl];
+    activePeriodos.forEach(p => row.push((STATE.datos[p]||{})[key] || 0));
+    datosRows.push(row);
+  });
+  const ws3 = XLSX.utils.aoa_to_sheet(datosRows);
+  ws3['!cols'] = [{wch:28}, ...activePeriodos.map(()=>({wch:16}))];
+  XLSX.utils.book_append_sheet(wb, ws3, 'Datos Base');
+
+  // ── Hoja 4: Resumen Ejecutivo ───────────────────────────────────
+  const empresa = (iaMem && iaMem().empresa) || 'Empresa';
+  const fecha   = new Date().toLocaleDateString('es-CL');
+  const resRows = [
+    ['ANÁLISIS DE RATIOS FINANCIEROS'],
+    [empresa],
+    ['Fecha de generación:', fecha],
+    ['Períodos analizados:', activePeriodos.join(', ')],
+    [],
+    ['SEMÁFORO DE INDICADORES — Último período: ' + activePeriodos[activePeriodos.length-1]],
+    ['Indicador', 'Valor', 'Estado', 'Referencia'],
+  ];
+  const ultimo = allRatios[allRatios.length-1];
+  const bAll   = {...BENCHMARKS.default, ...(BENCHMARKS[(iaMem&&iaMem().sector)||'default']||{})};
+  groups.forEach(grp => {
+    Object.entries(ultimo[grp]||{}).forEach(([name, def]) => {
+      const v = def.val;
+      if (v === null || isNaN(v)) return;
+      const fv = Math.abs(v) < 10 ? v.toFixed(2) : Math.round(v);
+      const st = def.dir === 'gte' ? (v >= def.ref_n ? 'ÓPTIMO' : v >= def.ref_n*0.7 ? 'VIGILAR' : 'ALERTA')
+                                   : (v <= def.ref_n ? 'ÓPTIMO' : v <= def.ref_n*1.3 ? 'VIGILAR' : 'ALERTA');
+      resRows.push([name, fv + ' ' + (def.u||''), st, def.ref||'']);
+    });
+  });
+  const ws4 = XLSX.utils.aoa_to_sheet(resRows);
+  ws4['!cols'] = [{wch:30},{wch:14},{wch:10},{wch:12}];
+  ws4['!merges'] = [{s:{r:0,c:0},e:{r:0,c:3}}];
+  XLSX.utils.book_append_sheet(wb, ws4, 'Resumen Ejecutivo');
+
+  // ── Download ────────────────────────────────────────────────────
+  const fname = 'Ratios_' + (empresa.replace(/\s+/g,'_') || 'Financieros') + '_' +
+    activePeriodos[activePeriodos.length-1].replace(/\//g,'-') + '.xlsx';
+  XLSX.writeFile(wb, fname);
+}
+
+function calcularCTO(raw) {
+  const d = completarDerivados({...raw});
+  const g = k => d[k] || 0;
+  const v = g('ventas'), cogs = g('costo_ventas');
+  const cxc = g('cuentas_por_cobrar'), inv = g('inventarios'), cxp = g('cuentas_por_pagar');
+
+  const di   = cogs > 0 ? (inv  / cogs) * 365 : null;  // Días Inventario
+  const dso  = v    > 0 ? (cxc  / v)    * 365 : null;  // Días de Cobro
+  const dpo  = cogs > 0 ? (cxp  / cogs) * 365 : null;  // Días de Pago
+  const cce  = (di!==null && dso!==null && dpo!==null) ? di + dso - dpo : null; // Ciclo de Caja
+
+  // NOF: Necesidades Operativas de Fondos
+  const nof  = cxc + inv - cxp;
+
+  // Fondo de Maniobra (FM) = Patrimonio + Deuda LP - Activo Fijo
+  const fm   = g('patrimonio') + g('deuda_lp') - g('activos_fijos');
+
+  // Brecha = NOF - FM  (>0 = necesita financiamiento externo)
+  const brecha = nof - fm;
+
+  // Capital de Trabajo Neto
+  const ctn  = d.activo_corriente - d.pasivo_corriente;
+
+  // Intensidad del Capital de Trabajo = NOF / Ventas
+  const intensidad = v > 0 ? (nof / v) * 100 : null;
+
+  // Productividad del Capital de Trabajo = Ventas / CTO neto
+  const productividad = nof > 0 ? v / nof : null;
+
+  return { di, dso, dpo, cce, nof, fm, brecha, ctn, intensidad, productividad,
+           cxc, inv, cxp, v, cogs, _d: d };
+}
+
+function renderCTO(container, activePeriodos, allRatios) {
+  if (!activePeriodos.length) return;
+
+  var ultimo = activePeriodos[activePeriodos.length - 1];
+  var cto    = calcularCTO(STATE.datos[ultimo] || {});
+  var allCTO = activePeriodos.map(function(p){ return {p:p, cto:calcularCTO(STATE.datos[p]||{})}; });
+
+  function fmt(v, dec) {
+    dec = (dec === undefined) ? 1 : dec;
+    return (v === null || isNaN(v)) ? '—' : v.toLocaleString('es-CL', {maximumFractionDigits:dec});
+  }
+  function fmtM(v) {
+    return (v === null || isNaN(v)) ? '—' : (v/1e6).toLocaleString('es-CL', {maximumFractionDigits:1}) + 'M';
+  }
+  function badge(s) {
+    var cls = s==='positive'?'ok':s==='negative'?'bad':'warn';
+    var lbl = s==='positive'?'✓ Óptimo':s==='negative'?'✗ Alerta':'⚠ Vigilar';
+    return '<span class="cto-badge ' + cls + '">' + lbl + '</span>';
+  }
+
+  var diSt    = cto.di  === null ? 'neutral' : cto.di  < 60  ? 'positive' : cto.di  < 90 ? 'warn' : 'negative';
+  var dsoSt   = cto.dso === null ? 'neutral' : cto.dso < 45  ? 'positive' : cto.dso < 75 ? 'warn' : 'negative';
+  var dpoSt   = cto.dpo === null ? 'neutral' : (cto.dpo >= 30 && cto.dpo <= 90) ? 'positive' : 'warn';
+  var cceSt   = cto.cce === null ? 'neutral' : cto.cce < 60  ? 'positive' : cto.cce < 90 ? 'warn' : 'negative';
+  var nofSt   = cto.nof > 0 ? 'warn' : 'positive';
+  var brechaSt = cto.brecha > 0 ? 'negative' : 'positive';
+
+  var cceColor = cto.cce < 60 ? '#10b981' : cto.cce < 90 ? '#f59e0b' : '#ef4444';
+  var tlHtml = '<div class="cto-timeline">';
+  tlHtml += '<div class="cto-phase compra"><div class="cto-phase-lbl">Inventario</div><div class="cto-phase-val">' + fmt(cto.di) + '</div><div class="cto-phase-sub">días</div></div>';
+  tlHtml += '<div class="cto-phase cobro"><div class="cto-phase-lbl">Cobro (DSO)</div><div class="cto-phase-val">' + fmt(cto.dso) + '</div><div class="cto-phase-sub">días</div></div>';
+  tlHtml += '<div class="cto-phase pago" style="border-top:2px solid var(--green)"><div class="cto-phase-lbl">Pago (DPO)</div><div class="cto-phase-val">' + fmt(cto.dpo) + '</div><div class="cto-phase-sub">días (resta)</div></div>';
+  tlHtml += '<div class="cto-phase cce"><div class="cto-phase-lbl">Ciclo de Caja</div><div class="cto-phase-val" style="color:' + cceColor + '">' + fmt(cto.cce) + '</div><div class="cto-phase-sub">días totales</div></div>';
+  tlHtml += '</div>';
+
+  var trendHtml = activePeriodos.length >= 2
+    ? '<div class="cto-trend-wrap"><div style="font-size:12px;font-weight:600;color:var(--txt);margin-bottom:10px">Evolución del Ciclo de Caja (días)</div><canvas id="cCTO" height="80"></canvas></div>'
+    : '';
+
+  var interp = interpretarCTO(cto);
+
+  var grid = '<div class="cto-grid">';
+  grid += '<div class="cto-card ' + diSt  + '"><div class="cto-lbl">Días Inventario</div><div class="cto-val">' + fmt(cto.di)  + '</div><div class="cto-unit">días</div>' + badge(diSt)  + '</div>';
+  grid += '<div class="cto-card ' + dsoSt + '"><div class="cto-lbl">Días Cobro (DSO)</div><div class="cto-val">' + fmt(cto.dso) + '</div><div class="cto-unit">días</div>' + badge(dsoSt) + '</div>';
+  grid += '<div class="cto-card ' + dpoSt + '"><div class="cto-lbl">Días Pago (DPO)</div><div class="cto-val">' + fmt(cto.dpo) + '</div><div class="cto-unit">días</div>' + badge(dpoSt) + '</div>';
+  grid += '<div class="cto-card ' + cceSt + '"><div class="cto-lbl">Ciclo de Caja (CCC)</div><div class="cto-val">' + fmt(cto.cce) + '</div><div class="cto-unit">días</div>' + badge(cceSt) + '</div>';
+  grid += '<div class="cto-card ' + nofSt + '"><div class="cto-lbl">NOF (Capital Operativo)</div><div class="cto-val">' + fmtM(cto.nof) + '</div><div class="cto-unit">CxC + Inv − CxP</div></div>';
+  grid += '<div class="cto-card neutral"><div class="cto-lbl">Fondo de Maniobra</div><div class="cto-val">' + fmtM(cto.fm) + '</div><div class="cto-unit">Pat. + DLP − Activo Fijo</div></div>';
+  grid += '<div class="cto-card ' + brechaSt + '"><div class="cto-lbl">Brecha NOF − FM</div><div class="cto-val">' + fmtM(cto.brecha) + '</div><div class="cto-unit">' + (cto.brecha > 0 ? 'Necesita financ. externo' : 'Autosuficiente') + '</div>' + badge(brechaSt) + '</div>';
+  if (cto.intensidad !== null) {
+    grid += '<div class="cto-card neutral"><div class="cto-lbl">Intensidad CTO</div><div class="cto-val">' + fmt(cto.intensidad) + '%</div><div class="cto-unit">NOF / Ventas</div></div>';
+  }
+  grid += '</div>';
+
+  var interpBox = '<div style="background:var(--surf);border:1px solid var(--bdr);border-radius:10px;padding:14px 16px;font-size:12px;line-height:1.7;color:var(--txt);margin-top:10px">' + interp + '</div>';
+
+  var sectionDiv = document.createElement('div');
+  sectionDiv.className = 'cto-section';
+  sectionDiv.innerHTML = '<div class="sec-title">Capital de Trabajo Operativo — ' + ultimo + '</div>' + tlHtml + grid + trendHtml + interpBox;
+  container.appendChild(sectionDiv);
+
+  // Render CCC trend chart after DOM insertion
+  if (activePeriodos.length >= 2) {
+    var cceData = allCTO.map(function(x){ return x.cto.cce !== null ? Math.round(x.cto.cce) : null; });
+    var diData  = allCTO.map(function(x){ return x.cto.di  !== null ? Math.round(x.cto.di)  : null; });
+    var dsoData = allCTO.map(function(x){ return x.cto.dso !== null ? Math.round(x.cto.dso) : null; });
+    var dpoData = allCTO.map(function(x){ return x.cto.dpo !== null ? Math.round(x.cto.dpo) : null; });
+    var ctx = document.getElementById('cCTO');
+    if (ctx) {
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: activePeriodos,
+          datasets: [
+            {label:'Ciclo Caja (CCC)', data:cceData, borderColor:'#f59e0b', backgroundColor:'rgba(245,158,11,.1)', tension:.35, pointRadius:4, fill:true, borderWidth:2},
+            {label:'Días Inventario',  data:diData,  borderColor:'#2d9cdb', backgroundColor:'transparent', tension:.35, pointRadius:3, borderWidth:1.5, borderDash:[4,3]},
+            {label:'Días Cobro (DSO)', data:dsoData, borderColor:'#a78bfa', backgroundColor:'transparent', tension:.35, pointRadius:3, borderWidth:1.5, borderDash:[4,3]},
+            {label:'Días Pago (DPO)', data:dpoData, borderColor:'#10b981', backgroundColor:'transparent', tension:.35, pointRadius:3, borderWidth:1.5, borderDash:[4,3]}
+          ]
+        },
+        options: {
+          responsive:true, maintainAspectRatio:true,
+          plugins: {legend:{labels:{color:'#7a90a8',font:{size:11}}}, tooltip:{backgroundColor:'#0d1f2d',titleColor:'#e2e8f0',bodyColor:'#7a90a8'}},
+          scales: {
+            x:{grid:{color:'rgba(45,156,219,.07)'},ticks:{color:'#7a90a8',font:{size:10}}},
+            y:{grid:{color:'rgba(45,156,219,.07)'},ticks:{color:'#7a90a8',font:{size:10}}, title:{display:true,text:'Días',color:'#7a90a8',font:{size:10}}}
+          }
+        }
+      });
+    }
+  }
+}
+
+function interpretarCTO(cto) {
+  const fmt = (v, dec=0) => v !== null ? Math.round(v).toLocaleString('es-CL') : '—';
+  let html = '';
+  if (cto.cce !== null) {
+    const cceStatus = cto.cce < 45 ? '🟢 eficiente' : cto.cce < 75 ? '🟡 moderado' : '🔴 alto';
+    html += `<b>Ciclo de Caja: ${fmt(cto.cce)} días</b> (${cceStatus}). `;
+    html += cto.cce < 0 ? 'El negocio cobra antes de pagar — flujo de caja muy favorable. ' :
+            cto.cce < 45 ? 'Ciclo corto: capital inmovilizado por poco tiempo. ' :
+            cto.cce < 75 ? 'Ciclo moderado. Hay margen para reducirlo. ' :
+            'Ciclo largo: el capital queda inmovilizado muchos días. ';
+  }
+  if (cto.di !== null && cto.di > 60)
+    html += `⚠ <b>Inventario lento</b> (${fmt(cto.di)} días): revisar producción o demanda. `;
+  if (cto.dso !== null && cto.dso > 45)
+    html += `⚠ <b>Cobro lento</b> (${fmt(cto.dso)} días): reforzar política de cobranza. `;
+  if (cto.dpo !== null && cto.dpo < 20)
+    html += `⚠ <b>Pagando muy rápido</b> (${fmt(cto.dpo)} días): negociar más plazo con proveedores. `;
+  if (cto.brecha > 0)
+    html += `🔴 <b>Brecha de financiamiento: ${(cto.brecha/1e6).toFixed(1)}M</b> — el Fondo de Maniobra no cubre las NOF; requiere financiamiento externo (deuda bancaria u otro). `;
+  else if (cto.brecha < 0)
+    html += `✅ El Fondo de Maniobra supera las NOF: la empresa se autofinancia operativamente. `;
+  if (!html) html = 'Ingresa datos de ventas, inventario y cuentas por cobrar/pagar para ver el análisis.';
+  return html;
+}
+
+function renderDashboard() {
+  const activePeriodos = STATE.periodos.filter(p => Object.values(STATE.datos[p]||{}).some(v=>v>0));
+  const container = document.getElementById('dash-container');
+  if (!activePeriodos.length) {
+    container.innerHTML = `<div class="empty"><div class="icon">&#9641;</div>
+      <p>Ingresa datos en al menos un período para ver el dashboard.</p>
+      <button class="btn btn-primary" onclick="showTab('datos')">&#9998; Ingresar datos</button></div>`;
+    return;
+  }
+
+  const allRatios = activePeriodos.map(p => calcularRatios(STATE.datos[p]||{}));
+  const ultimo = allRatios[allRatios.length-1];
+  const penultimo = allRatios.length>=2 ? allRatios[allRatios.length-2] : null;
+
+  // ── KPIs ──────────────────────────────────────────────
+  const KPI_DEF = [
+    {lbl:'Ratio Corriente', g:'Liquidez',              n:'Ratio Corriente',    u:'x'},
+    {lbl:'Prueba Ácida',    g:'Liquidez',              n:'Prueba Ácida',       u:'x'},
+    {lbl:'ROE',             g:'Rentabilidad',          n:'ROE',                u:'%'},
+    {lbl:'Margen EBITDA',   g:'Rentabilidad',          n:'Margen EBITDA',      u:'%'},
+    {lbl:'Deuda/Patrimonio',g:'Endeudamiento',         n:'Deuda / Patrimonio', u:'x'},
+    {lbl:'Cob. Intereses',  g:'Endeudamiento',         n:'Cobertura Intereses',u:'x'},
+    {lbl:'ROA',             g:'Rentabilidad',          n:'ROA',                u:'%'},
+    {lbl:'CCE (días)',      g:'Actividad / Eficiencia',n:'Ciclo CCE',          u:'días'},
+  ];
+
+  let kpiHtml = '';
+  KPI_DEF.forEach(k => {
+    const r = ultimo[k.g][k.n];
+    const v = r.val;
+    const col = DOT_CLR[semaforo(v, r.dir, r.ref_n)];
+    let deltaHtml = '';
+    if (penultimo) {
+      const pv = penultimo[k.g][k.n].val;
+      if (v!==null && pv!==null && pv!==0) {
+        const d = (v-pv)/Math.abs(pv)*100;
+        const dGood = (d>0&&r.dir==='gte')||(d<0&&r.dir==='lte');
+        deltaHtml = `<div class="kpi-delta" style="color:${dGood?'var(--green)':'var(--red)'}">
+          ${d>0?'▲':'▼'} ${Math.abs(d).toFixed(1)}%</div>`;
+      }
+    }
+    kpiHtml += `<div class="kpi">
+      <div class="kpi-dot" style="background:${col}"></div>
+      <div class="kpi-lbl">${k.lbl}</div>
+      <div class="kpi-val">${fmtV(v,k.u,1)}</div>
+      ${deltaHtml}
+      <div class="kpi-ref">Ref: ${r.ref}</div>
+    </div>`;
+  });
+
+  // ── Chart data helpers ─────────────────────────────────
+  const serie = (g,n) => allRatios.map(r => {
+    const v = r[g][n].val;
+    return (v===null||isNaN(v)) ? null : parseFloat(v.toFixed(3));
+  });
+
+  const GC = 'rgba(45,156,219,0.08)', FC = '#7a90a8';
+  const tipOpts = {backgroundColor:'#0d1f2d',borderColor:'#253448',borderWidth:1,
+                   titleColor:'#c9d1d9',bodyColor:'#8b949e'};
+  const legOpts = {labels:{color:FC,font:{size:11},boxWidth:12}};
+
+  // ── Radar ──────────────────────────────────────────────
+  function norm(v,lo,hi){ return v===null?0:Math.min(10,Math.max(0,(v-lo)/(hi-lo)*10)); }
+  const radarVals = [
+    norm(ultimo.Liquidez['Ratio Corriente'].val,0,3),
+    norm(ultimo.Rentabilidad['ROE'].val,0,30),
+    norm(ultimo.Endeudamiento['Solvencia'].val,0,4),
+    norm(ultimo['Actividad / Eficiencia']['Rotación Activos'].val,0,2),
+    norm(ultimo.Endeudamiento['Cobertura Intereses'].val,0,10),
+  ];
+
+  // ── Actividad barras ───────────────────────────────────
+  const BCOLS = ['#2d9cdb','#a78bfa','#f59e0b','#ef4444','#10b981'];
+  const actDS = activePeriodos.map((p,i) => ({
+    label:p, borderWidth:1,
+    backgroundColor: BCOLS[i%5]+'CC', borderColor:BCOLS[i%5],
+    data:[
+      allRatios[i]['Actividad / Eficiencia']['Días Inventario'].val||0,
+      allRatios[i]['Actividad / Eficiencia']['Días Cobro (DSO)'].val||0,
+      allRatios[i]['Actividad / Eficiencia']['Días Pago (DPO)'].val||0,
+      allRatios[i]['Actividad / Eficiencia']['Ciclo CCE'].val||0,
+    ].map(v=>parseFloat(v.toFixed(1)))
+  }));
+
+  // ── Tabla ──────────────────────────────────────────────
+  let tblHtml = `<tr><th style="text-align:left">Ratio</th><th>Und.</th>` +
+    activePeriodos.map(p=>`<th>${p}</th>`).join('') + `<th>Referencia</th></tr>`;
+  ['Liquidez','Endeudamiento','Rentabilidad','Actividad / Eficiencia'].forEach(g => {
+    tblHtml += `<tr class="tbl-grp"><td colspan="${activePeriodos.length+3}">${g}</td></tr>`;
+    Object.entries(ultimo[g]).forEach(([nombre, r]) => {
+      let cells = `<td>${nombre}</td><td style="color:var(--muted)">${r.u}</td>`;
+      allRatios.forEach(rp => {
+        const v = rp[g][nombre].val;
+        cells += `<td>${v===null?'<span style="color:var(--muted)">N/D</span>':fmtV(v,r.u)}</td>`;
+      });
+      cells += `<td style="color:var(--muted);font-size:10px">${r.ref}</td>`;
+      tblHtml += `<tr>${cells}</tr>`;
+    });
+  });
+
+  // ── HTML del dashboard ─────────────────────────────────
+  container.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px">
+      <div class="sec-title" style="margin:0;border:none;padding:0">Indicadores Clave — ${activePeriodos[activePeriodos.length-1]}</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-sm" onclick="exportarExcel()" title="Exportar a Excel">
+          &#128196; Exportar Excel
+        </button>
+      </div>
+    </div>
+    <div style="display:none"><!-- spacer --></div>
+    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:0">
+      ${STATE.mesAnio ? '<div style="background:rgba(245,158,11,.12);border:1px solid #f59e0b;color:#f59e0b;font-size:12px;font-weight:600;padding:5px 14px;border-radius:20px">&#128197; Mes y año de análisis: '+STATE.mesAnio+'</div>' : ''}
+    </div>
+    <div class="sec-title" style="display:none">Indicadores Clave — ${activePeriodos[activePeriodos.length-1]}</div>
+    <div class="kpi-grid">${kpiHtml}</div>
+
+    <div class="sec-title">Tendencia de Indicadores</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px;grid-auto-rows:260px">
+      <div class="chart-card">
+        <h3>💧 Liquidez</h3>
+        <canvas id="cLiq" height="130"></canvas>
+        <div id="txt-liq" class="chart-interp"></div>
+      </div>
+      <div class="chart-card">
+        <h3>📈 Márgenes (%)</h3>
+        <canvas id="cMarg" height="130"></canvas>
+        <div id="txt-marg" class="chart-interp"></div>
+      </div>
+      <div class="chart-card">
+        <h3>🔄 ROE &amp; ROA (%)</h3>
+        <canvas id="cRoe" height="130"></canvas>
+        <div id="txt-roe" class="chart-interp"></div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px;grid-auto-rows:260px">
+      <div class="chart-card chart-card-fill">
+        <h3>🏗️ Deuda &amp; Cobertura</h3>
+        <canvas id="cDeuda"></canvas>
+        <div id="txt-deuda" class="chart-interp"></div>
+      </div>
+      <div class="chart-card chart-card-fill">
+        <h3>💰 Ventas vs Utilidad</h3>
+        <canvas id="cVentas"></canvas>
+        <div id="txt-ventas" class="chart-interp"></div>
+      </div>
+      <div class="chart-card">
+        <h3>🎯 Radar — Salud Financiera Global</h3>
+        <canvas id="cRadar" height="130"></canvas>
+      </div>
+    </div>
+
+    <div class="sec-title" id="sec-ventas-costos" style="grid-column:1/-1">Ventas, Costos &amp; Margen — <span id="lbl-periodo-tipo"></span> &nbsp;·&nbsp; Actividad / Eficiencia</div>
+    <div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px">
+      <div class="chart-card">
+        <h3 id="h3-ventas-costos">Ventas vs Costos vs Margen Neto</h3>
+        <canvas id="cVentasCostos" height="150"></canvas>
+      </div>
+      <div class="chart-card" style="display:flex;flex-direction:column;align-items:center;justify-content:center">
+        <h3>Estructura de Costos</h3>
+        <canvas id="cDonut" height="150"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>Ciclo Operativo — Días</h3>
+        <canvas id="cAct" height="150"></canvas>
+      </div>
+    </div>
+
+    <div class="sec-title">Tabla Completa de Ratios</div>
+    <div class="chart-card" style="margin-bottom:24px"><table>${tblHtml}</table></div>`;
+
+  // ── Destruir charts previos ────────────────────────────
+  Object.values(charts).forEach(c => c.destroy());
+  charts = {};
+
+  // ── Crear charts ───────────────────────────────────────
+  const L = activePeriodos;
+  function mkLine(id, ds, yLbl, y2cfg) {
+    const scl = {x:{grid:{color:GC},ticks:{color:FC,font:{size:11}}},
+                 y:{grid:{color:GC},ticks:{color:FC,font:{size:11}},
+                    title:{display:!!yLbl,text:yLbl||'',color:FC,font:{size:11}}}};
+    if (y2cfg) scl.y2={grid:{drawOnChartArea:false},ticks:{color:y2cfg.color,font:{size:11}},
+                        position:'right',title:{display:true,text:y2cfg.lbl,color:y2cfg.color,font:{size:11}}};
+    charts[id]=new Chart(document.getElementById(id),{
+      type:'line',data:{labels:L,datasets:ds},
+      options:{responsive:true,maintainAspectRatio:true,
+               plugins:{legend:legOpts,tooltip:tipOpts},scales:scl}});
+  }
+  function ln(lbl,data,clr,fill,dash,ax){
+    return {label:lbl,data,borderColor:clr,backgroundColor:clr+'22',
+            tension:.4,fill:!!fill,pointRadius:L.length>1?3:5,borderWidth:dash?1.5:2,borderDash:dash||[],yAxisID:ax||'y'};
+  }
+  function mkBar(id, ds, yLbl) {
+    charts[id]=new Chart(document.getElementById(id),{
+      type:'bar',data:{labels:L,datasets:ds},
+      options:{responsive:true,maintainAspectRatio:true,
+               plugins:{legend:legOpts,tooltip:tipOpts},
+               scales:{x:{grid:{color:GC},ticks:{color:FC,font:{size:11}}},
+                       y:{grid:{color:GC},ticks:{color:FC,font:{size:11}},
+                          title:{display:!!yLbl,text:yLbl||'',color:FC,font:{size:11}}}}}});
+  }
+
+  mkLine('cLiq',[
+    ln('Ratio Corriente', serie('Liquidez','Ratio Corriente'),'#2d9cdb',true),
+    ln('Prueba Ácida',    serie('Liquidez','Prueba Ácida'),   '#bc8cff'),
+    ln('Ratio Caja',      serie('Liquidez','Ratio de Caja'),  '#10b981'),
+  ],'veces (x)');
+
+  mkLine('cMarg',[
+    ln('Margen Bruto %',    serie('Rentabilidad','Margen Bruto'),    '#10b981'),
+    ln('Margen EBITDA %',   serie('Rentabilidad','Margen EBITDA'),   '#2d9cdb'),
+    ln('Margen Operativo %',serie('Rentabilidad','Margen Operativo'),'#f59e0b'),
+    ln('Margen Neto %',     serie('Rentabilidad','Margen Neto'),     '#ef4444'),
+  ],'%');
+
+  mkBar('cRoe',[
+    {label:'ROE %',data:serie('Rentabilidad','ROE').map(v=>v||0),backgroundColor:'#a78bfaCC',borderColor:'#a78bfa',borderWidth:1},
+    {label:'ROA %',data:serie('Rentabilidad','ROA').map(v=>v||0),backgroundColor:'#22d3eeCC',borderColor:'#22d3ee',borderWidth:1},
+  ],'%');
+
+  mkLine('cDeuda',[
+    ln('Deuda/Patrimonio',    serie('Endeudamiento','Deuda / Patrimonio'),  '#f59e0b',false,[],  'y'),
+    ln('Deuda Neta/EBITDA',   serie('Endeudamiento','Deuda Neta / EBITDA'),'#ef4444',false,[4,3],'y'),
+    ln('Cobertura Intereses →',serie('Endeudamiento','Cobertura Intereses'),'#10b981',false,[],  'y2'),
+  ],null,{color:'#10b981',lbl:'Cobertura x'});
+
+  mkBar('cVentas',[
+    {label:'Ventas', data:activePeriodos.map(p=>completarDerivados(STATE.datos[p]||{}).ventas||0),backgroundColor:'#2d9cdbCC',borderColor:'#2d9cdb',borderWidth:1},
+    {label:'Utilidad Neta', data:allRatios.map(r=>r._d.utilidad_neta||0),backgroundColor:'#10b981CC',borderColor:'#10b981',borderWidth:1},
+  ],'Monto');
+
+  // ── Chart: Ventas / Costos / Margen por período ──
+  (function() {
+    var tipoLabel = STATE.tipo === 'mensual' ? 'por Mes' : 'por Año';
+    var elLbl = document.getElementById('lbl-periodo-tipo');
+    if (elLbl) elLbl.textContent = tipoLabel;
+    var h3 = document.getElementById('h3-ventas-costos');
+    if (h3) h3.textContent = 'Ventas vs Costos vs Margen Neto — ' + tipoLabel;
+
+    var ventasData   = activePeriodos.map(p => completarDerivados(STATE.datos[p]||{}).ventas || 0);
+    var costosData   = activePeriodos.map(p => (STATE.datos[p]||{}).costo_ventas || 0);
+    var gastosData   = activePeriodos.map(p => (STATE.datos[p]||{}).gastos_operativos || 0);
+    var margenData   = activePeriodos.map(function(p, i) {
+      var v = ventasData[i];
+      var d = completarDerivados(STATE.datos[p]||{});
+      return v > 0 ? Math.round((d.utilidad_neta / v) * 1000) / 10 : null;
+    });
+
+    // ── cVentasCostos moderno ─────────────────────────────
+    charts['cVentasCostos'] = new Chart(document.getElementById('cVentasCostos'), {
+      type: 'bar',
+      data: {
+        labels: L,
+        datasets: [
+          { label: 'Ventas',
+            data: ventasData,
+            backgroundColor: 'rgba(45,156,219,.75)', borderColor: '#2d9cdb',
+            borderWidth: 0, borderRadius: 5, borderSkipped: false, order: 3 },
+          { label: 'Costo de Ventas',
+            data: costosData,
+            backgroundColor: 'rgba(239,68,68,.7)', borderColor: '#ef4444',
+            borderWidth: 0, borderRadius: 5, borderSkipped: false, order: 2 },
+          { label: 'Gastos Operativos',
+            data: gastosData,
+            backgroundColor: 'rgba(245,158,11,.7)', borderColor: '#f59e0b',
+            borderWidth: 0, borderRadius: 5, borderSkipped: false, order: 1 },
+          { label: 'Margen Neto %',
+            data: margenData, type: 'line',
+            borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,.08)',
+            borderWidth: 2, pointRadius: L.length > 1 ? 4 : 6, pointBackgroundColor: '#10b981',
+            tension: .45, fill: true, yAxisID: 'y2', order: 0 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: true,
+        animation: { duration: 700, easing: 'easeInOutQuart' },
+        plugins: {
+          legend: legOpts,
+          tooltip: Object.assign({}, tipOpts, {
+            callbacks: {
+              label: function(ctx) {
+                if (ctx.dataset.yAxisID === 'y2') return ' Margen Neto: ' + (ctx.raw !== null ? ctx.raw + '%' : '—');
+                return ' ' + ctx.dataset.label + ': ' + (ctx.raw ? ctx.raw.toLocaleString('es-CL') : '0');
+              }
+            }
+          })
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: FC, font: { size: 10 } }, border: { display: false } },
+          y: { grid: { color: GC }, ticks: { color: FC, font: { size: 10 }, callback: function(v){ return v>=1e9?(v/1e9).toFixed(1)+'B':v>=1e6?(v/1e6).toFixed(0)+'M':v; } }, border: { display: false } },
+          y2: { position: 'right', grid: { drawOnChartArea: false },
+                ticks: { color: '#10b981', font: { size: 10 }, callback: function(v){ return v + '%'; } },
+                border: { display: false } }
+        }
+      }
+    });
+
+    // ── cDonut: estructura de costos del último período ────
+    (function(){
+      var lp = activePeriodos[activePeriodos.length - 1];
+      var d  = completarDerivados(STATE.datos[lp]||{});
+      var cv = (STATE.datos[lp]||{}).costo_ventas || 0;
+      var go = (STATE.datos[lp]||{}).gastos_operativos || 0;
+      var dep= (STATE.datos[lp]||{}).depreciacion || 0;
+      var int= (STATE.datos[lp]||{}).intereses || 0;
+      var imp= (STATE.datos[lp]||{}).impuestos || 0;
+      var util = d.utilidad_neta || 0;
+      var otros = Math.max(0, (d.ventas||0) - cv - go - dep - int - imp - util);
+      var donutData  = [cv, go, dep+int+imp, otros, util].filter((_,i)=>([cv,go,dep+int+imp,otros,util][i]>0));
+      var donutLabels= ['Costo Ventas','Gastos Op.','Fin. + Imp.','Otros','Utilidad Neta'].filter((_,i)=>([cv,go,dep+int+imp,otros,util][i]>0));
+      var donutClrs  = ['#ef4444','#f59e0b','#a78bfa','#7a90a8','#10b981'];
+      charts['cDonut'] = new Chart(document.getElementById('cDonut'), {
+        type: 'doughnut',
+        data: { labels: donutLabels, datasets: [{ data: donutData,
+          backgroundColor: donutClrs.slice(0,donutData.length),
+          borderColor: '#0d2235', borderWidth: 2,
+          hoverOffset: 8 }] },
+        options: {
+          responsive: true, maintainAspectRatio: true,
+          cutout: '65%',
+          animation: { animateRotate: true, duration: 800, easing: 'easeInOutCubic' },
+          plugins: {
+            legend: { position: 'bottom', labels: { color: FC, font: { size: 9 }, boxWidth: 8, padding: 5 } },
+            tooltip: Object.assign({}, tipOpts, {
+              callbacks: {
+                label: function(ctx) {
+                  var total = ctx.dataset.data.reduce(function(a,b){return a+b;},0);
+                  var pct = total > 0 ? Math.round(ctx.raw/total*1000)/10 : 0;
+                  return ' ' + ctx.label + ': ' + pct + '%';
+                }
+              }
+            })
+          }
+        }
+      });
+    })();
+  })();
+
+  charts['cRadar']=new Chart(document.getElementById('cRadar'),{
+    type:'radar',
+    data:{labels:['Liquidez','Rentabilidad','Solvencia','Eficiencia','Cobertura'],
+          datasets:[{label:'Puntuacion (0-10)',data:radarVals,
+            borderColor:'#f59e0b',backgroundColor:'#f59e0b22',pointBackgroundColor:'#f59e0b',pointRadius:5}]},
+    options:{responsive:true,maintainAspectRatio:true,plugins:{legend:legOpts,tooltip:tipOpts},
+      scales:{r:{min:0,max:10,ticks:{color:FC,backdropColor:'transparent',stepSize:2},
+                 grid:{color:GC},pointLabels:{color:FC,font:{size:11}},angleLines:{color:GC}}}}});
+
+  charts['cAct']=new Chart(document.getElementById('cAct'),{
+    type:'bar',
+    data:{labels:['Días Inv.','Días Cobro','Días Pago','CCE'],datasets:actDS.map(function(ds,i){
+      return Object.assign({},ds,{borderRadius:5,borderSkipped:false,borderWidth:0});
+    })},
+    options:{responsive:true,maintainAspectRatio:true,
+      animation:{duration:700,easing:'easeInOutQuart'},
+      plugins:{legend:legOpts,tooltip:tipOpts},
+      scales:{
+        x:{grid:{display:false},ticks:{color:FC,font:{size:10}},border:{display:false}},
+        y:{grid:{color:GC},ticks:{color:FC,font:{size:10}},border:{display:false},
+           title:{display:true,text:'Días',color:FC,font:{size:10}}}
+      }}});
+  // ── Textos interpretativos por gráfico ──────────────────────────────
+  (function() {
+    var ul = ultimo ? allRatios[allRatios.length-1] : null;
+    function set(id, html) { var el=document.getElementById(id); if(el) el.innerHTML=html; }
+    function tag(cls,txt){ return '<span class="'+cls+'">'+txt+'</span>'; }
+    if (!ul) return;
+
+    // Liquidez
+    var lc = ul['Liquidez']['Ratio Corriente'].val;
+    var pa = ul['Liquidez']['Prueba Ácida'].val;
+    var liqTxt = lc !== null
+      ? (lc >= 1.5 ? tag('ci-ok','✓ Liquidez saludable ('+lc.toFixed(2)+'x)') :
+         lc >= 1.0 ? tag('ci-warn','⚠ Liquidez ajustada ('+lc.toFixed(2)+'x)') :
+                    tag('ci-bad','✗ Riesgo de liquidez ('+lc.toFixed(2)+'x)'))
+      : '— Sin datos';
+    if (pa !== null) liqTxt += '<br>Prueba ácida: ' + (pa>=1?tag('ci-ok',pa.toFixed(2)+'x'):tag('ci-warn',pa.toFixed(2)+'x'));
+    set('txt-liq', liqTxt);
+
+    // Márgenes
+    var mn = ul['Rentabilidad']['Margen Neto'].val;
+    var mb = ul['Rentabilidad']['Margen Bruto'].val;
+    var margTxt = mn !== null
+      ? (mn >= 10 ? tag('ci-ok','✓ Margen neto sólido ('+mn.toFixed(1)+'%)') :
+         mn >= 5  ? tag('ci-warn','⚠ Margen moderado ('+mn.toFixed(1)+'%)') :
+                   tag('ci-bad','✗ Margen bajo ('+mn.toFixed(1)+'%)'))
+      : '— Sin datos';
+    if (mb !== null) margTxt += '<br>Margen bruto: ' + mb.toFixed(1) + '%';
+    set('txt-marg', margTxt);
+
+    // ROE / ROA
+    var roe = ul['Rentabilidad']['ROE'].val;
+    var roa = ul['Rentabilidad']['ROA'].val;
+    var roeTxt = roe !== null
+      ? (roe >= 15 ? tag('ci-ok','✓ ROE excelente ('+roe.toFixed(1)+'%)') :
+         roe >= 8  ? tag('ci-warn','⚠ ROE aceptable ('+roe.toFixed(1)+'%)') :
+                    tag('ci-bad','✗ ROE bajo ('+roe.toFixed(1)+'%)'))
+      : '— Sin datos';
+    if (roa !== null) roeTxt += '<br>ROA: ' + (roa>=5?tag('ci-ok',roa.toFixed(1)+'%'):tag('ci-warn',roa.toFixed(1)+'%'));
+    set('txt-roe', roeTxt);
+
+    // Deuda
+    var de = ul['Endeudamiento']['Deuda / Patrimonio'].val;
+    var cob = ul['Endeudamiento']['Cobertura Intereses'].val;
+    var deudaTxt = de !== null
+      ? (de <= 0.5 ? tag('ci-ok','✓ Bajo endeudamiento ('+de.toFixed(2)+'x)') :
+         de <= 1.0 ? tag('ci-warn','⚠ Endeudamiento moderado ('+de.toFixed(2)+'x)') :
+                    tag('ci-bad','✗ Alto endeudamiento ('+de.toFixed(2)+'x)'))
+      : '— Sin datos';
+    if (cob !== null) deudaTxt += '<br>Cobertura: ' + (cob>=3?tag('ci-ok',cob.toFixed(1)+'x'):tag('ci-warn',cob.toFixed(1)+'x'));
+    set('txt-deuda', deudaTxt);
+
+    // Ventas
+    var ventas = activePeriodos.map(function(p){ return completarDerivados(STATE.datos[p]||{}).ventas||0; });
+    var util   = allRatios.map(function(r){ return r._d.utilidad_neta||0; });
+    var ventasTxt = ventas.length > 1
+      ? (ventas[ventas.length-1] > ventas[ventas.length-2]
+          ? tag('ci-ok','▲ Ventas crecientes vs período anterior')
+          : tag('ci-warn','▼ Ventas a la baja vs período anterior'))
+      : (ventas[0] > 0 ? tag('ci-ok','Ventas registradas: ' + (ventas[0]/1e6).toFixed(1)+'M') : '— Sin datos');
+    if (util.length && util[util.length-1] > 0)
+      ventasTxt += '<br>Utilidad: ' + tag('ci-ok',(util[util.length-1]/1e6).toFixed(1)+'M');
+    set('txt-ventas', ventasTxt);
+  })();
+
+  // ── Capital de Trabajo Operativo ──
+  renderCTO(container, activePeriodos, allRatios);
+}
+
+
+// ================================================
+//  IMPORTAR EXCEL
+// ================================================
+const LABEL_TO_KEY = {};
+CAMPOS.forEach(c => { LABEL_TO_KEY[c.lbl.trim()] = c.key; });
+const ALIASES = {
+  'Caja':'caja','Efectivo y Equivalentes':'caja',
+  'Cuentas por Cobrar':'cuentas_por_cobrar','Clientes':'cuentas_por_cobrar',
+  'Inventarios':'inventarios','Existencias':'inventarios',
+  'Otros Activos Corrientes':'otros_activo_corriente',
+  'Activos Fijos Netos':'activos_fijos','Propiedad Planta y Equipo':'activos_fijos',
+  'Otros Activos No Corrientes':'otros_activo_nc',
+  'Cuentas por Pagar':'cuentas_por_pagar','Proveedores':'cuentas_por_pagar',
+  'Deuda Corto Plazo':'deuda_cp','Deuda Largo Plazo':'deuda_lp',
+  'Otros Pasivos Corrientes':'otros_pasivo_corriente',
+  'Otros Pasivos No Corrientes':'otros_pasivo_nc',
+  'Patrimonio Neto':'patrimonio','Capital y Reservas':'patrimonio',
+  'Ventas / Ingresos Netos':'ventas','Ventas':'ventas','Ingresos':'ventas',
+  'Costo de Ventas':'costo_ventas','COGS':'costo_ventas',
+  'Gastos Operativos (sin deprec.)':'gastos_operativos',
+  'Gastos Operativos (sin D&A)':'gastos_operativos',
+  'Gastos Operativos':'gastos_operativos',
+  'Depreciacion y Amortizacion':'depreciacion','D&A':'depreciacion',
+  'Gastos por Intereses':'intereses','Intereses':'intereses',
+  'Impuesto a la Renta':'impuestos','Impuestos':'impuestos',
+  'Utilidad Neta':'utilidad_neta','Ganancia Neta':'utilidad_neta','Resultado Neto':'utilidad_neta',
+};
+Object.assign(LABEL_TO_KEY, ALIASES);
+
+// ── Normalización de etiquetas (sin tildes, minúsculas, sin espacios extra) ──
+function normStr(s) {
+  return String(s||'').toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g,'')  // quitar tildes
+    .replace(/[^a-z0-9\s]/g,' ')                       // solo alfanumérico
+    .replace(/\s+/g,' ').trim();
+}
+
+// Mapa normalizado: normStr(label) -> key
+const NORM_MAP = {};
+Object.entries(LABEL_TO_KEY).forEach(([lbl, key]) => {
+  NORM_MAP[normStr(lbl)] = key;
+});
+
+// Búsqueda flexible: exacta → normalizada → palabras clave
+function resolverKey(rawLabel) {
+  const exact = LABEL_TO_KEY[rawLabel.trim()];
+  if (exact) return exact;
+  const norm = normStr(rawLabel);
+  if (NORM_MAP[norm]) return NORM_MAP[norm];
+  // Coincidencia por palabras clave relevantes
+  const kw = [
+    [['caja','efectivo','bancos','disponible'],              'caja'],
+    [['cobrar','cliente','deudor','cuenta cobrar'],         'cuentas_por_cobrar'],
+    [['inventario','mercaderia','existencia','stock'],       'inventarios'],
+    [['activo corriente','activo circulante'],               'otros_activo_corriente'],
+    [['fijo','inmueble','planta','equipo','maquinaria','ppe'],'activos_fijos'],
+    [['activo no corriente','activo fijo total','activo largo'],  'otros_activo_nc'],
+    [['pagar','proveedor','acreedor','cuenta pagar'],        'cuentas_por_pagar'],
+    [['deuda corto','prestamo corto','credito corto','pasivo financiero cp'], 'deuda_cp'],
+    [['pasivo corriente','pasivo circulante'],               'otros_pasivo_corriente'],
+    [['deuda largo','prestamo largo','credito largo','hipoteca','pasivo financiero lp'], 'deuda_lp'],
+    [['pasivo no corriente','pasivo largo'],                 'otros_pasivo_nc'],
+    [['patrimonio','capital','reserva','equity'],            'patrimonio'],
+    [['venta','ingreso','revenue','facturacion'],            'ventas'],
+    [['costo venta','costo mercaderia','cogs','costo produc'],'costo_ventas'],
+    [['gasto operativo','sga','gasto administr','gasto venta'],'gastos_operativos'],
+    [['depreciacion','amortizacion','d a','d&a'],            'depreciacion'],
+    [['interes','gasto financiero','financiero'],            'intereses'],
+    [['impuesto','isr','tax','renta'],                      'impuestos'],
+    [['utilidad neta','ganancia neta','resultado neto','beneficio neto','bottom'], 'utilidad_neta'],
+  ];
+  for (const [words, key] of kw) {
+    if (words.some(w => norm.includes(normStr(w)))) return key;
+  }
+  return null;
+}
+
+
+
+const MESES_FULL = ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
+                    'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const MESES_SHORT = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+
+function detectarMesAnio(filename, rows, periodos) {
+  // --- 1. Buscar en nombre de archivo ---
+  const fn = filename.toLowerCase().replace(/[_\-\.]/g,' ');
+  // Nombre de mes completo/corto + año
+  for (let i = 0; i < 12; i++) {
+    const patterns = [MESES_FULL[i].toLowerCase(), MESES_SHORT[i]];
+    for (const pat of patterns) {
+      const re = new RegExp(pat + '[^\\d]*(\\d{4})', 'i');
+      const m  = fn.match(re);
+      if (m) return MESES_FULL[i] + ' ' + m[1];
+      // año antes del mes
+      const re2 = new RegExp('(\\d{4})[^\\d]*' + pat, 'i');
+      const m2  = fn.match(re2);
+      if (m2) return MESES_FULL[i] + ' ' + m2[1];
+    }
+  }
+  // Patrón MM/YYYY o MM-YYYY o YYYY-MM
+  const mNum = fn.match(/(\d{1,2})[\/\-](\d{4})/);
+  if (mNum) { const mi=parseInt(mNum[1])-1; if(mi>=0&&mi<12) return MESES_FULL[mi]+' '+mNum[2]; }
+  const mNum2 = fn.match(/(\d{4})[\/\-](\d{1,2})/);
+  if (mNum2) { const mi=parseInt(mNum2[2])-1; if(mi>=0&&mi<12) return MESES_FULL[mi]+' '+mNum2[1]; }
+
+  // --- 2. Buscar en las primeras 6 filas del Excel ---
+  for (let r = 0; r < Math.min(6, rows.length); r++) {
+    for (let c = 0; c < Math.min(8, (rows[r]||[]).length); c++) {
+      const v = String(rows[r][c] || '').trim();
+      if (!v || v.length < 4) continue;
+      const vl = v.toLowerCase();
+      for (let i = 0; i < 12; i++) {
+        const pats = [MESES_FULL[i].toLowerCase(), MESES_SHORT[i]];
+        for (const p of pats) {
+          if (vl.includes(p)) {
+            const ym = v.match(/\d{4}/);
+            if (ym) return MESES_FULL[i] + ' ' + ym[0];
+          }
+        }
+      }
+      // Fecha tipo 01/2024 o 2024/01
+      const fd = v.match(/^(\d{1,2})[\/\-](\d{4})$/);
+      if (fd) { const mi=parseInt(fd[1])-1; if(mi>=0&&mi<12) return MESES_FULL[mi]+' '+fd[2]; }
+      const fd2 = v.match(/^(\d{4})[\/\-](\d{1,2})$/);
+      if (fd2) { const mi=parseInt(fd2[2])-1; if(mi>=0&&mi<12) return MESES_FULL[mi]+' '+fd2[1]; }
+    }
+  }
+
+  // --- 3. Usar ultimo periodo si es mensual ---
+  if (periodos && periodos.length) {
+    const last = periodos[periodos.length - 1];
+    if (last.includes('-')) return last;    // ej. "Mar-2024"
+    if (/^\d{4}$/.test(last)) return 'Dic ' + last;   // anual -> ultimo mes del año
+  }
+  return null;
+}
+
+let importPreview = null;
+
+function openImport() {
+  document.getElementById('import-overlay').classList.add('open');
+  clearImportLog(); importPreview = null;
+  document.getElementById('btn-aplicar-import').style.display = 'none';
+  document.getElementById('progress-bar').style.display = 'none';
+  document.getElementById('file-input').value = '';
+}
+function closeImport() { document.getElementById('import-overlay').classList.remove('open'); }
+function closeImportOutside(e) { if (e.target.id === 'import-overlay') closeImport(); }
+function onDragOver(e)  { e.preventDefault(); document.getElementById('drop-zone').classList.add('drag'); }
+function onDragLeave()  { document.getElementById('drop-zone').classList.remove('drag'); }
+function onDrop(e)      { e.preventDefault(); onDragLeave(); const f=e.dataTransfer.files[0]; if(f) processFile(f); }
+function onFileSelected(e) { const f=e.target.files[0]; if(f) processFile(f); }
+
+function logLine(msg, cls) {
+  const el = document.getElementById('import-log');
+  el.style.display = 'block';
+  const d = document.createElement('div');
+  if (cls) d.className = cls;
+  d.innerHTML = msg;
+  el.appendChild(d);
+  el.scrollTop = el.scrollHeight;
+}
+function clearImportLog() {
+  const el = document.getElementById('import-log');
+  el.innerHTML = ''; el.style.display = 'none';
+}
+function setProgress(pct) {
+  document.getElementById('progress-bar').style.display = 'block';
+  document.getElementById('progress-fill').style.width = pct + '%';
+}
+
+
+// ════════════════════════════════════════════════════════════════════
+//  BALANCE TRIBUTARIO — Parser para libros mayores de 8 columnas
+//  Formato: Cuenta Contable | Débitos | Créditos | S.Deudor | S.Acreedor
+//           | Inv.Activo | Inv.Pasivo | Res.Pérdida | Res.Ganancia
+// ════════════════════════════════════════════════════════════════════
+
+
+// ════════════════════════════════════════════════════════════════════
+//  LIBRO MAYOR — Parser de movimientos con saldo acumulado
+//  Formato: CUENTA | FECHA | ... | DEBE | HABER | SALDO | DESCRIPCION
+//  Rows: "SALDO ANTERIOR DE LA CUENTA: X-XX-XX-XXX  Nombre"
+//        + transaction rows with running SALDO per account
+// ════════════════════════════════════════════════════════════════════
+
+function detectarLibroMayor(rows) {
+  // Signature 1: header row has CUENTA + DEBE + HABER + SALDO
+  for (let ri = 0; ri < Math.min(12, rows.length); ri++) {
+    const r = rows[ri] || [];
+    const joined = r.map(v => String(v||'').toUpperCase()).join('|');
+    if (joined.includes('CUENTA') && joined.includes('DEBE') && joined.includes('HABER') && joined.includes('SALDO')) {
+      return ri; // return header row index
+    }
+  }
+  // Signature 2: any row starts with "SALDO ANTERIOR DE LA CUENTA:"
+  for (let ri = 0; ri < Math.min(20, rows.length); ri++) {
+    const first = String((rows[ri]||[])[0]||'').trim();
+    if (first.startsWith('SALDO ANTERIOR DE LA CUENTA:')) return ri - 1;
+  }
+  return -1;
+}
+
+function extraerPeriodoLM(rows) {
+  // Look for "Desde: DD/MM/YYYY  Hasta: DD/MM/YYYY" or "Hasta: DD/MM/YYYY"
+  for (let ri = 0; ri < Math.min(10, rows.length); ri++) {
+    for (let ci = 0; ci < (rows[ri]||[]).length; ci++) {
+      const cell = String(rows[ri][ci]||'');
+      // "Hasta: 31/12/2025" or "31/12/2025"
+      const m = cell.match(/[Hh]asta[:\s]+(\d{2})\/(\d{2})\/(\d{4})/);
+      if (m) {
+        const day = m[1], mon = parseInt(m[2]), year = m[3];
+        const mNames = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+        // If month is 12 and day is 31 → annual → use year
+        if (mon === 12 && parseInt(day) >= 28) return { label: year, tipo: 'anual' };
+        return { label: mNames[mon-1] + '-' + year, tipo: 'mensual' };
+      }
+      // Also check for year range "2025"
+      const m2 = cell.match(/(\d{4})/);
+      if (m2 && parseInt(m2[1]) >= 2010 && parseInt(m2[1]) <= 2035) {
+        // tentative — keep looking for a better match
+      }
+    }
+  }
+  return null;
+}
+
+function procesarLibroMayor(rows, headerRow, filename) {
+  logLine('Formato detectado: <strong>Libro Mayor de Movimientos</strong>', 'ok');
+
+  // Detect column positions from header row
+  const hdr = (rows[headerRow] || []).map(v => String(v||'').toUpperCase().trim());
+  let colSaldo = 13; // default col N
+  hdr.forEach((h, i) => { if (h === 'SALDO') colSaldo = i; });
+  logLine('Columna SALDO: ' + colSaldo);
+
+  // Extract period
+  const periodoInfo = extraerPeriodoLM(rows);
+  let periodoNombre = periodoInfo ? periodoInfo.label : (filename.match(/\d{4}/)||[''])[0] || '2025';
+  if (periodoInfo) {
+    logLine('Período: <strong>' + periodoInfo.label + '</strong> (' + periodoInfo.tipo + ')', 'ok');
+  }
+
+  // Regex patterns
+  const reSaldoAnt = /^SALDO ANTERIOR DE LA CUENTA:\s*(\d-\d{2}-\d{2}-\d{3,4})\s+(.*)/;
+  const reCuenta   = /^(\d-\d{2}-\d{2}-\d{3,4})\s+(.*)/;
+
+  // Track last saldo per account
+  const accts = {};  // code -> { name, saldo }
+
+  for (let ri = headerRow; ri < rows.length; ri++) {
+    const r = rows[ri] || [];
+    const cellA = String(r[0]||'').trim();
+    if (!cellA) continue;
+
+    const mAnt = cellA.match(reSaldoAnt);
+    if (mAnt) {
+      const code = mAnt[1];
+      const saldo = parseFloat(String(r[colSaldo]||'').replace(/[,$\s]/g,'')) || 0;
+      accts[code] = { name: mAnt[2].trim(), saldo };
+      continue;
+    }
+    const mTx = cellA.match(reCuenta);
+    if (mTx) {
+      const code = mTx[1];
+      const saldo = parseFloat(String(r[colSaldo]||'').replace(/[,$\s]/g,''));
+      if (!isNaN(saldo)) {
+        if (!accts[code]) accts[code] = { name: mTx[2].trim(), saldo };
+        else accts[code].saldo = saldo;
+      }
+    }
+  }
+
+  const codes = Object.keys(accts);
+  if (!codes.length) { logLine('No se encontraron cuentas con código contable.', 'err'); return; }
+  logLine('Cuentas encontradas: <strong>' + codes.length + '</strong>');
+
+  // Sum by prefix — sign convention:
+  //   Assets (1-xx):    saldo >= 0 → keep as is
+  //   Liabilities (2-xx): saldo <= 0 → take abs
+  //   Equity (3-xx):    saldo <= 0 → take abs (may have debit items like dividends)
+  //   Expenses (4-xx):  saldo can be +/-  → keep as is (net)
+  //   Revenue (5-xx):   saldo <= 0 → take abs
+
+  function sumP(prefix, absVal) {
+    const vals = codes.filter(c => c.startsWith(prefix)).map(c => accts[c].saldo);
+    const total = vals.reduce((s, v) => s + v, 0);
+    return absVal ? Math.abs(total) : total;
+  }
+
+  // ── Balance Sheet ──────────────────────────────────────────────
+  const caja            = sumP('1-01-10');
+  const cxc             = sumP('1-01-30');
+  const inventarios     = sumP('1-01-50');
+  const otros_ac        = sumP('1-01-70') + sumP('1-01-80');
+  const af_neto         = sumP('1-03');     // net (depreciation accounts are negative → reduces total)
+  const otros_anc       = sumP('1-04');
+
+  const deuda_cp        = sumP('2-06-10', true);
+  const cxp             = sumP('2-06-30', true);
+  const otros_pc        = sumP('2-06-50', true) + sumP('2-06-70', true);
+  const deuda_lp        = sumP('2-07', true);
+  const patrimonio      = sumP('3-01', true);  // simplified
+
+  // ── Income Statement ───────────────────────────────────────────
+  const ventas          = sumP('5', true);   // all 5-xx, abs
+  const costo_ventas    = sumP('4-10');       // net (already accounts for returns)
+  const gastos_op       = sumP('4-20') + sumP('4-30');
+  const depreciacion    = sumP('4-42');
+  const intereses       = sumP('4-40');
+  const impuestos       = sumP('4-44');
+
+  const activo_total    = caja + cxc + inventarios + otros_ac + af_neto + otros_anc;
+  logLine('✓ Activo Total: <strong>' + activo_total.toLocaleString('es-CL') + '</strong>');
+  logLine('✓ Ventas: <strong>' + ventas.toLocaleString('es-CL') + '</strong>');
+
+  // Build per-account detail for ALL fields
+  function lmGroup(prefixList, signPos) {
+    if (!Array.isArray(prefixList)) prefixList = [prefixList];
+    var result = [];
+    prefixList.forEach(function(prefix) {
+      codes.filter(function(c){ return c.startsWith(prefix); })
+        .forEach(function(c) {
+          var saldo = accts[c].saldo;
+          var val = signPos ? saldo : Math.abs(saldo);
+          if (val > 0) result.push({code:c, nombre:accts[c].name, valor:Math.round(val)});
+        });
+    });
+    return result;
+  }
+  var _cuentas_detalle_lm = {};
+  Object.keys(PREFIJOS_CAMPOS).forEach(function(key) {
+    var p = PREFIJOS_CAMPOS[key];
+    var det = lmGroup(p.prefijos, p.lmPos);
+    if (det.length > 0) _cuentas_detalle_lm[key] = det;
+  });
+
+  const datos = {
+    caja:                   Math.round(caja),
+    cuentas_por_cobrar:     Math.round(cxc),
+    inventarios:            Math.round(inventarios),
+    otros_activo_corriente: Math.round(otros_ac),
+    activos_fijos:          Math.round(af_neto),
+    otros_activo_nc:        Math.round(otros_anc),
+    deuda_cp:               Math.round(deuda_cp),
+    cuentas_por_pagar:      Math.round(cxp),
+    otros_pasivo_corriente: Math.round(otros_pc),
+    deuda_lp:               Math.round(deuda_lp),
+    patrimonio:             Math.round(patrimonio),
+    ventas:                 Math.round(ventas),
+    costo_ventas:           Math.round(costo_ventas),
+    gastos_operativos:      Math.round(gastos_op),
+    depreciacion:           Math.round(depreciacion),
+    intereses:              Math.round(intereses),
+    impuestos:              Math.round(impuestos),
+    utilidad_neta:          0,
+    _cuentas_detalle:       _cuentas_detalle_lm
+  };
+
+  const mesAnio = periodoInfo ? (periodoInfo.tipo === 'mensual' ? periodoInfo.label : null) : null;
+  finalizarImport([periodoNombre], { [periodoNombre]: datos }, filename, null, mesAnio);
+}
+
+function detectarBalanceTributario(rows) {
+  // Look for header rows with "Cuenta Contable" + Inventario + Resultados
+  for (let i = 0; i < Math.min(15, rows.length); i++) {
+    const r = rows[i] || [];
+    const joined = r.map(v => String(v||'').toLowerCase()).join('|');
+    if (joined.includes('cuenta') && joined.includes('inventario') && joined.includes('resultado')) {
+      return i; // return header row index
+    }
+    // Also detect by checking if cells contain Inventario, Resultados
+    if (joined.includes('activo') && joined.includes('pasivo') && joined.includes('perdida')) {
+      return i;
+    }
+  }
+  // Check if rows have account code pattern like "1-01-10-200"
+  for (let i = 0; i < Math.min(15, rows.length); i++) {
+    const r = rows[i] || [];
+    if (r[0] && /^\d-\d{2}-\d{2}/.test(String(r[0]).trim())) {
+      return i - 1; // header is the row before
+    }
+  }
+  return -1;
+}
+
+
+
+// ── Extract month/year period label from Balance Tributario header rows ──
+const MESES_ES = {
+  'enero':'Ene','febrero':'Feb','marzo':'Mar','abril':'Abr',
+  'mayo':'May','junio':'Jun','julio':'Jul','agosto':'Ago',
+  'septiembre':'Sep','octubre':'Oct','noviembre':'Nov','diciembre':'Dic'
+};
+// MESES_FULL already defined globally — use MESES_ES keys for month matching
+const _MESES_FULL_KEYS = Object.keys(MESES_ES);
+
+function extraerPeriodoBT(rows) {
+  // Scan first 15 rows for month/year patterns
+  // Patterns: "Diciembre/2025", "Diciembre 2025", "dic-2025", "12/2025", "2025-12"
+  for (let ri = 0; ri < Math.min(15, rows.length); ri++) {
+    for (let ci = 0; ci < Math.min(5, (rows[ri]||[]).length); ci++) {
+      const cell = String(rows[ri][ci] || '').trim().toLowerCase();
+      if (!cell) continue;
+      // "Diciembre/2025" or "Diciembre 2025"
+      const m1 = cell.match(/^([a-záéíóú]+)[\/\-\s]+(\d{4})$/);
+      if (m1) {
+        const mes = m1[1]; const anio = m1[2];
+        const short = MESES_ES[mes];
+        if (short) return { label: short + '-' + anio, tipo: 'mensual', full: rows[ri][ci].trim() };
+      }
+      // "2025-12" or "12/2025" or "12-2025"
+      const m2 = cell.match(/^(\d{4})[\/\-](\d{1,2})$/) || cell.match(/^(\d{1,2})[\/\-](\d{4})$/);
+      if (m2) {
+        let anio = m2[1], mes = m2[2];
+        if (parseInt(anio) < 100) { [anio, mes] = [mes, anio]; }
+        if (parseInt(mes) >= 1 && parseInt(mes) <= 12) {
+          const mNames = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+          return { label: mNames[parseInt(mes)-1] + '-' + anio, tipo: 'mensual' };
+        }
+      }
+      // Also check for "Acumulado mes/año" nearby — then next non-empty cell is the period
+    }
+    // Check for "Acumulado mes" label → next row has the period
+    const rowTxt = (rows[ri] || []).map(v => String(v||'').toLowerCase()).join(' ');
+    if (rowTxt.includes('acumulado') && rowTxt.includes('mes')) {
+      // Next row should have the period
+      for (let ni = ri+1; ni < Math.min(ri+3, rows.length); ni++) {
+        const nextRow = rows[ni] || [];
+        for (let ci2 = 0; ci2 < Math.min(3, nextRow.length); ci2++) {
+          const nv = String(nextRow[ci2]||'').trim().toLowerCase();
+          const mn = nv.match(/^([a-záéíóú]+)[\/\-\s]+(\d{4})$/);
+          if (mn && MESES_ES[mn[1]]) {
+            return { label: MESES_ES[mn[1]] + '-' + mn[2], tipo: 'mensual', full: nextRow[ci2].trim() };
+          }
+        }
+      }
+    }
+  }
+  return null; // no month found — use sheet name
+}
+
+function procesarMultiplesBT(btSheets, filename) {
+  logLine('Procesando <strong>' + btSheets.length + '</strong> períodos (Balance Tributario multi-hoja)...');
+  const periodos = [];
+  const datos = {};
+  for (const sheet of btSheets) {
+    // Try month extraction first, fallback to sheet name
+    const periodoInfo = extraerPeriodoBT(sheet.rows);
+    const p = periodoInfo ? periodoInfo.label : sheet.name.trim().replace(/\.0$/, '');
+    periodos.push(p);
+    // Temporarily capture finalizarImport via monkey-patch
+    const orig = window._btTempData;
+    // We'll parse inline
+    const d = extraerDatosBT(sheet.rows, sheet.hdr);
+    if (d) {
+      datos[p] = d;
+      logLine('✓ Período <strong>' + p + '</strong>: ' + Object.keys(d).filter(k=>d[k]>0).length + ' campos', 'ok');
+    }
+  }
+  const mesAnio = detectarMesAnio(filename, [], periodos);
+  finalizarImport(periodos, datos, filename, null, mesAnio);
+}
+
+// Extract BT data from rows and return datos object (no side effects)
+function extraerDatosBT(rows, headerRow) {
+  let dataStart = headerRow + 1;
+  for (let i = dataStart; i < Math.min(dataStart + 5, rows.length); i++) {
+    if (/^\d-\d{2}/.test(String(rows[i]?.[0]||'').trim())) { dataStart = i; break; }
+  }
+  // Detect columns same as procesarBalanceTributario
+  let colInvAct = 5, colInvPas = 6, colResPer = 7, colResGan = 8;
+  const hdrRow = rows[headerRow] || [];
+  for (let ci = 0; ci < hdrRow.length; ci++) {
+    const cell = String(hdrRow[ci]||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+    if (cell.includes('inventario') && rows[headerRow+1]) {
+      const sub = rows[headerRow+1] || [];
+      for (let sj = ci; sj < Math.min(ci+4, sub.length); sj++) {
+        const sv = String(sub[sj]||'').toLowerCase();
+        if (sv.includes('activo')) colInvAct = sj;
+        if (sv.includes('pasivo')) colInvPas = sj;
+      }
+    }
+    if ((cell.includes('resultado')) && rows[headerRow+1]) {
+      const sub = rows[headerRow+1] || [];
+      for (let sj = ci; sj < Math.min(ci+4, sub.length); sj++) {
+        const sv = String(sub[sj]||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+        if (sv.includes('perdida') || sv.includes('gasto')) colResPer = sj;
+        if (sv.includes('ganancia') || sv.includes('ingreso')) colResGan = sj;
+      }
+    }
+  }
+  function safeN(v) {
+    const n = parseFloat(String(v||'').replace(/[,$\s]/g,''));
+    return isNaN(n) ? 0 : n;
+  }
+  const accts = [];
+  for (let ri = dataStart; ri < rows.length; ri++) {
+    const r = rows[ri] || [];
+    const label = String(r[0]||'').trim();
+    if (!/^\d-\d{2}/.test(label)) continue;
+    const code = label.split(/\s+/)[0];
+    const nombre = label.slice(code.length).trim();
+    accts.push({ code, nombre,
+      invAct: safeN(r[colInvAct]), invPas: safeN(r[colInvPas]),
+      resPer: safeN(r[colResPer]), resGan: safeN(r[colResGan]) });
+  }
+  if (!accts.length) return null;
+  function sp(prefix, col) { return accts.filter(a=>a.code.startsWith(prefix)).reduce((s,a)=>s+a[col],0); }
+
+  // Build per-account detail for ALL fields using PREFIJOS_CAMPOS
+  function acGroup(prefixList, col) {
+    if (!Array.isArray(prefixList)) prefixList = [prefixList];
+    var result = [];
+    prefixList.forEach(function(prefix) {
+      accts.filter(function(a){ return a.code.startsWith(prefix) && a[col] > 0; })
+        .forEach(function(a){ result.push({code:a.code, nombre:a.nombre||a.code, valor:Math.round(a[col])}); });
+    });
+    return result;
+  }
+  var _cuentas_detalle = {};
+  Object.keys(PREFIJOS_CAMPOS).forEach(function(key) {
+    var p = PREFIJOS_CAMPOS[key];
+    var det = acGroup(p.prefijos, p.col);
+    if (det.length > 0) _cuentas_detalle[key] = det;
+  });
+
+  return {
+    caja:                    Math.round(sp('1-01-10','invAct')),
+    cuentas_por_cobrar:      Math.round(sp('1-01-30','invAct')),
+    inventarios:             Math.round(sp('1-01-50','invAct')),
+    otros_activo_corriente:  Math.round(sp('1-01-70','invAct') + sp('1-01-80','invAct')),
+    activos_fijos:           Math.round(sp('1-03','invAct') - sp('1-03','invPas')),
+    otros_activo_nc:         Math.round(sp('1-04','invAct')),
+    deuda_cp:                Math.round(sp('2-06-10','invPas')),
+    cuentas_por_pagar:       Math.round(sp('2-06-30','invPas')),
+    otros_pasivo_corriente:  Math.round(sp('2-06-50','invPas') + sp('2-06-70','invPas')),
+    deuda_lp:                Math.round(sp('2-07','invPas')),
+    patrimonio:              Math.round(sp('3-01','invPas') - sp('3-01','invAct')),
+    ventas:                  Math.round(accts.filter(function(a){return a.code.startsWith('5');}).reduce(function(s,a){return s+a.resGan;},0)),
+    costo_ventas:            Math.round(sp('4-10','resPer') - sp('4-10','resGan')),
+    gastos_operativos:       Math.round(sp('4-20','resPer') - sp('4-20','resGan') + sp('4-30','resPer') - sp('4-30','resGan')),
+    depreciacion:            Math.round(sp('4-42','resPer')),
+    intereses:               Math.round(sp('4-40','resPer') - sp('4-40','resGan')),
+    impuestos:               Math.round(sp('4-44','resPer')),
+    utilidad_neta:           0,
+    _cuentas_detalle:        _cuentas_detalle
+  };
+}
+
+function procesarBalanceTributario(rows, headerRow, periodoNombre, filename) {
+  logLine('Formato detectado: <strong>Balance Tributario 8 columnas</strong>', 'ok');
+  // Try to extract month/year from header rows
+  const periodoInfo = extraerPeriodoBT(rows);
+  if (periodoInfo) {
+    periodoNombre = periodoInfo.label;
+    logLine('Período detectado: <strong>' + (periodoInfo.full || periodoInfo.label) + '</strong> → <strong>' + periodoNombre + '</strong>', 'ok');
+  }
+  logLine('Agregando cuentas por prefijo contable...');
+
+  // Find which row actually starts account data
+  let dataStart = headerRow + 1;
+  // Skip sub-header rows (e.g. "Débitos / Créditos")
+  for (let i = dataStart; i < Math.min(dataStart + 5, rows.length); i++) {
+    const r = rows[i] || [];
+    const first = String(r[0]||'').trim();
+    if (/^\d-\d{2}/.test(first)) { dataStart = i; break; }
+  }
+
+  // Detect column positions for 8-col format
+  // Default: A=0,B=1,C=2,D=3,E=4, F=5(InvAct), G=6(InvPas), H=7(ResPer), I=8(ResGan)
+  // But SheetJS may parse differently — find first data row to calibrate
+  let colInvAct = 5, colInvPas = 6, colResPer = 7, colResGan = 8;
+
+  // Check header row for column positions
+  const hdrRow = rows[headerRow] || [];
+  for (let ci = 0; ci < hdrRow.length; ci++) {
+    const cell = String(hdrRow[ci]||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+    if (cell.includes('inventario')) {
+      // Next columns should be activo/pasivo
+      if (rows[headerRow+1]) {
+        const sub = rows[headerRow+1] || [];
+        for (let sj = ci; sj < Math.min(ci+4, sub.length); sj++) {
+          const sv = String(sub[sj]||'').toLowerCase();
+          if (sv.includes('activo')) colInvAct = sj;
+          if (sv.includes('pasivo')) colInvPas = sj;
+        }
+      }
+    }
+    if (cell.includes('resultado') || cell.includes('resultado')) {
+      if (rows[headerRow+1]) {
+        const sub = rows[headerRow+1] || [];
+        for (let sj = ci; sj < Math.min(ci+4, sub.length); sj++) {
+          const sv = String(sub[sj]||'').toLowerCase()
+            .normalize('NFD').replace(/[̀-ͯ]/g,'');
+          if (sv.includes('perdida') || sv.includes('debito') || sv.includes('gasto')) colResPer = sj;
+          if (sv.includes('ganancia') || sv.includes('credito') || sv.includes('ingreso')) colResGan = sj;
+        }
+      }
+    }
+  }
+
+  logLine('Columnas: InvActivo=' + colInvAct + ', InvPasivo=' + colInvPas +
+          ', ResPérdida=' + colResPer + ', ResGanancia=' + colResGan);
+
+  function safeN(v) {
+    if (v === null || v === undefined || v === '') return 0;
+    const n = parseFloat(String(v).replace(/[,$\s]/g,''));
+    return isNaN(n) ? 0 : n;
+  }
+
+  // Collect all account rows
+  const accts = [];
+  for (let ri = dataStart; ri < rows.length; ri++) {
+    const r = rows[ri] || [];
+    const label = String(r[0]||'').trim();
+    // Must start with account code pattern
+    if (!/^\d-\d{2}/.test(label)) continue;
+    const code = label.split(/\s+/)[0];
+    const nombre_bt = label.slice(code.length).trim();
+    accts.push({
+      code, label, nombre: nombre_bt,
+      invAct: safeN(r[colInvAct]),
+      invPas: safeN(r[colInvPas]),
+      resPer: safeN(r[colResPer]),
+      resGan: safeN(r[colResGan]),
+    });
+  }
+
+  if (!accts.length) {
+    logLine('No se encontraron cuentas con código contable. Verifica el formato.', 'err');
+    return;
+  }
+  logLine('Cuentas encontradas: <strong>' + accts.length + '</strong>');
+
+  function sumPrefix(prefix, col) {
+    return accts.filter(a => a.code.startsWith(prefix)).reduce((s,a) => s + a[col], 0);
+  }
+  function netPrefix(prefix) {
+    // Net debit balance from Saldo columns (col D - col E)
+    return sumPrefix(prefix, 'invAct') - sumPrefix(prefix, 'invPas');
+  }
+
+  // ── ACTIVO CORRIENTE ─────────────────────────────────────────────
+  const caja             = sumPrefix('1-01-10', 'invAct');
+  const cxc              = sumPrefix('1-01-30', 'invAct');
+  const inventarios      = sumPrefix('1-01-50', 'invAct');
+  const otros_ac         = sumPrefix('1-01-70', 'invAct') + sumPrefix('1-01-80', 'invAct');
+
+  // ── ACTIVO NO CORRIENTE ──────────────────────────────────────────
+  const af_bruto         = sumPrefix('1-03', 'invAct');
+  const af_dep           = sumPrefix('1-03', 'invPas');
+  const activos_fijos    = af_bruto - af_dep;
+  const otros_anc        = sumPrefix('1-04', 'invAct');
+
+  // ── PASIVO CORRIENTE ─────────────────────────────────────────────
+  const deuda_cp         = sumPrefix('2-06-10', 'invPas');
+  const cxp              = sumPrefix('2-06-30', 'invPas');
+  const otros_pc         = sumPrefix('2-06-50', 'invPas') + sumPrefix('2-06-70', 'invPas');
+
+  // ── PASIVO NO CORRIENTE ──────────────────────────────────────────
+  const deuda_lp         = sumPrefix('2-07', 'invPas');
+
+  // ── PATRIMONIO ───────────────────────────────────────────────────
+  const pat_cred         = sumPrefix('3-01', 'invPas');
+  const pat_deb          = sumPrefix('3-01', 'invAct');
+  const patrimonio       = pat_cred - pat_deb;
+
+  // ── ESTADO DE RESULTADOS ─────────────────────────────────────────
+  const ventas           = sumPrefix('5-10', 'resGan') + sumPrefix('5', 'resGan') -
+                           sumPrefix('5-10', 'resGan');  // all 5-xx income
+  // recalc: sum ALL 5-xx
+  const ventas_total     = accts.filter(a => a.code.startsWith('5')).reduce((s,a) => s + a.resGan, 0);
+
+  // Cost of sales: 4-10-xx (net)
+  const costo_ventas     = sumPrefix('4-10', 'resPer') - sumPrefix('4-10', 'resGan');
+
+  // Operating expenses (excluding D&A): 4-20, 4-30 net
+  const gastos_op        = (sumPrefix('4-20', 'resPer') - sumPrefix('4-20', 'resGan')) +
+                           (sumPrefix('4-30', 'resPer') - sumPrefix('4-30', 'resGan'));
+
+  // Depreciation: 4-42
+  const depreciacion     = sumPrefix('4-42', 'resPer');
+
+  // Interest: 4-40
+  const intereses        = sumPrefix('4-40', 'resPer') - sumPrefix('4-40', 'resGan');
+
+  // Taxes: 4-44
+  const impuestos        = sumPrefix('4-44', 'resPer');
+
+  // Other net: 4-41
+  const otros_neto       = sumPrefix('4-41', 'resPer') - sumPrefix('4-41', 'resGan');
+
+  // Utilidad neta estimada
+  const utilidad_neta    = ventas_total - costo_ventas - gastos_op - depreciacion
+                           - intereses - impuestos - otros_neto;
+
+  // Build _cuentas_detalle for all fields
+  function btGroup(prefixList, col) {
+    if (!Array.isArray(prefixList)) prefixList = [prefixList];
+    var result = [];
+    prefixList.forEach(function(prefix) {
+      accts.filter(function(a){ return a.code.startsWith(prefix) && a[col] > 0; })
+        .forEach(function(a){ result.push({code:a.code, nombre:a.nombre||a.code, valor:Math.round(a[col])}); });
+    });
+    return result;
+  }
+  var _cuentas_detalle_bt = {};
+  Object.keys(PREFIJOS_CAMPOS).forEach(function(key) {
+    var p = PREFIJOS_CAMPOS[key];
+    var det = btGroup(p.prefijos, p.col);
+    if (det.length > 0) _cuentas_detalle_bt[key] = det;
+  });
+
+  const datos = {
+    caja:                    Math.round(caja),
+    cuentas_por_cobrar:      Math.round(cxc),
+    inventarios:             Math.round(inventarios),
+    otros_activo_corriente:  Math.round(otros_ac),
+    activos_fijos:           Math.round(activos_fijos),
+    otros_activo_nc:         Math.round(otros_anc),
+    deuda_cp:                Math.round(deuda_cp),
+    cuentas_por_pagar:       Math.round(cxp),
+    otros_pasivo_corriente:  Math.round(otros_pc),
+    deuda_lp:                Math.round(deuda_lp),
+    patrimonio:              Math.round(patrimonio),
+    ventas:                  Math.round(ventas_total),
+    costo_ventas:            Math.round(costo_ventas),
+    gastos_operativos:       Math.round(gastos_op),
+    depreciacion:            Math.round(depreciacion),
+    intereses:               Math.round(intereses),
+    impuestos:               Math.round(impuestos),
+    utilidad_neta:           Math.round(utilidad_neta),
+    _cuentas_detalle:        _cuentas_detalle_bt,
+  };
+
+  // Log summary
+  const activo_total = caja + cxc + inventarios + otros_ac + activos_fijos + otros_anc;
+  const pasivo_total = deuda_cp + cxp + otros_pc + deuda_lp + patrimonio;
+  logLine('✓ Activo Total: <strong>' + activo_total.toLocaleString('es-CL') + '</strong>');
+  logLine('✓ Ventas: <strong>' + ventas_total.toLocaleString('es-CL') + '</strong>');
+  logLine('✓ Utilidad Estimada: <strong>' + utilidad_neta.toLocaleString('es-CL') + '</strong>');
+
+  const mesAnio = detectarMesAnio(filename, [], [periodoNombre]);
+  finalizarImport([periodoNombre], {[periodoNombre]: datos}, filename, null, mesAnio);
+}
+
+function processFile(file) {
+  clearImportLog(); importPreview = null;
+  document.getElementById('btn-aplicar-import').style.display = 'none';
+  logLine('Leyendo: <strong>' + file.name + '</strong>');
+  setProgress(10);
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      setProgress(30);
+      if (!window.XLSX) { logLine('SheetJS no cargado. Verifica conexion a internet.','err'); return; }
+      const wb = XLSX.read(new Uint8Array(ev.target.result), {type:'array'});
+      setProgress(50);
+
+      // ── Estrategia 0a: Libro Mayor de Movimientos ───────────────────
+      const firstSheetLM = wb.Sheets[wb.SheetNames[0]];
+      const allRowsLM = XLSX.utils.sheet_to_json(firstSheetLM, {header:1, defval:'', raw:false});
+      const lmHeader = detectarLibroMayor(allRowsLM);
+      if (lmHeader >= 0) {
+        logLine('Libro Mayor detectado en hoja: <strong>' + wb.SheetNames[0] + '</strong>');
+        return procesarLibroMayor(allRowsLM, lmHeader, file.name);
+      }
+
+      // ── Estrategia 0b: Balance Tributario de 8 columnas ─────────────
+      // Check ALL sheets — if any are Balance Tributario format, process them
+      const btSheets = [];
+      for (const sn of wb.SheetNames) {
+        const sheetRows = XLSX.utils.sheet_to_json(wb.Sheets[sn], {header:1, defval:'', raw:false});
+        const hdr = detectarBalanceTributario(sheetRows);
+        if (hdr >= 0) btSheets.push({name: sn, rows: sheetRows, hdr});
+      }
+      if (btSheets.length > 0) {
+        logLine('Balance Tributario detectado en ' + btSheets.length + ' hoja(s): <strong>' +
+          btSheets.map(s => s.name).join(', ') + '</strong>');
+        if (btSheets.length === 1) {
+          const periodoNombre = btSheets[0].name.trim().replace(/\.0$/, '');
+          return procesarBalanceTributario(btSheets[0].rows, btSheets[0].hdr, periodoNombre, file.name);
+        } else {
+          // Multiple sheets = multiple periods
+          return procesarMultiplesBT(btSheets, file.name);
+        }
+      }
+
+      // ── Estrategia 1: multi-hoja (cada hoja = un período) ──────────
+      // Si hay varias hojas con nombres tipo año/mes, cada una es un período
+      const sheetPeriods = wb.SheetNames.filter(n => /^\d{4}$/.test(n.trim()) || /\d{4}/.test(n));
+      const usarMultiHoja = sheetPeriods.length >= 2 ||
+        (wb.SheetNames.length >= 2 && wb.SheetNames.every(n => /\d/.test(n)));
+
+      if (usarMultiHoja) {
+        logLine('Estructura detectada: <strong>una hoja por período</strong> (' + wb.SheetNames.join(', ') + ')');
+        return procesarMultiHoja(wb, file.name);
+      }
+
+      // ── Estrategia 2: hoja única (período en nombre de hoja o fila cabecera) ──
+      // Elegir hoja: preferir "Datos", sino la primera que tenga más filas
+      let sheetName = wb.SheetNames[0];
+      if (wb.SheetNames.includes('Datos')) sheetName = 'Datos';
+      logLine('Hoja: <strong>' + sheetName + '</strong>');
+      const ws   = wb.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:'', raw:false});
+      setProgress(65);
+
+      // Buscar fila de cabecera de períodos (escanear filas 0-9)
+      let hRow = -1, periodos = [], colIdxs = [];
+      for (let ri = 0; ri < Math.min(10, rows.length) && hRow < 0; ri++) {
+        const r = rows[ri] || [];
+        const found = [], foundIdx = [];
+        for (let ci = 1; ci < r.length; ci++) {
+          let v = String(r[ci] || '').trim();
+          if (!v || ['nan','undefined','notas','notas / unidad','concepto'].includes(v.toLowerCase())) continue;
+          // Limpiar .0
+          if (/^\d+\.0$/.test(v)) v = v.slice(0,-2);
+          // ¿Parece período? año, mes-año, Qn-año, texto corto (<20 chars)
+          const esPeriodo = /^\d{4}$/.test(v) ||
+                            /\d{4}/.test(v) ||
+                            /^(Q\d|T\d)/i.test(v) ||
+                            (v.length > 2 && v.length < 25);
+          if (esPeriodo) { found.push(v); foundIdx.push(ci); }
+        }
+        if (found.length >= 1) {
+          hRow = ri; periodos = found; colIdxs = foundIdx;
+        }
+      }
+
+      // ── Estrategia 3: período = nombre de hoja, valores en col B ──
+      if (hRow < 0 || periodos.length === 0) {
+        logLine('No se encontró fila de períodos. Usando nombre de hoja como período.', 'warn');
+        const p = sheetName.trim().replace(/\.0$/, '');
+        periodos = [p]; colIdxs = [1]; hRow = 0;
+        // Buscar primera fila con datos numéricos para establecer hRow
+        for (let ri = 0; ri < Math.min(10, rows.length); ri++) {
+          const r = rows[ri] || [];
+          if (r[0] && String(r[0]).trim().length > 2 &&
+              r[1] !== undefined && r[1] !== '' && !isNaN(parseFloat(String(r[1])))) {
+            hRow = ri - 1 >= 0 ? ri - 1 : 0; break;
+          }
+        }
+      }
+
+      logLine('Períodos: <strong>' + periodos.join(', ') + '</strong>', 'ok');
+      procesarConceptos(rows, hRow, periodos, colIdxs, file.name, wb.Sheets[sheetName]);
+
+    } catch(err) {
+      logLine('Error: ' + err.message, 'err');
+      console.error(err);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function procesarMultiHoja(wb, filename) {
+  // Cada hoja = un período. Columna A = concepto, columna B = valor
+  const periodos = [], datos = {};
+  wb.SheetNames.forEach(sn => {
+    const p = sn.trim().replace(/\.0$/,'');
+    const ws = wb.Sheets[sn];
+    const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:'', raw:false});
+    periodos.push(p);
+    datos[p] = {};
+    // Encontrar columna de valores (primera columna numérica después de col A)
+    let valCol = 1;
+    for (let ri = 0; ri < Math.min(12, rows.length); ri++) {
+      for (let ci = 1; ci < (rows[ri]||[]).length; ci++) {
+        const v = parseFloat(String(rows[ri][ci]||'').replace(/,/g,''));
+        if (!isNaN(v) && v !== 0) { valCol = ci; break; }
+      }
+    }
+    rows.forEach(row => {
+      if (!row || !row[0]) return;
+      const lbl = String(row[0]).trim().replace(/^\s+/,'');
+      const key = resolverKey(lbl);
+      if (!key) return;
+      const n = parseFloat(String(row[valCol]||'').replace(/,/g,'').replace(/\s/g,''));
+      datos[p][key] = isNaN(n) ? 0 : n;
+    });
+    const cnt = Object.values(datos[p]).filter(v=>v!==0).length;
+    logLine('Hoja <strong>' + p + '</strong>: ' + cnt + ' conceptos', 'ok');
+  });
+  // Show summary then finalize directly (multi-sheet is usually clean)
+  finalizarImport(periodos, datos, filename, null);
+}
+
+function procesarConceptos(rows, hRow, periodos, colIdxs, filename, ws) {
+  const datos = {};
+  periodos.forEach(p => { datos[p] = {}; });
+
+  // Auto-detectar columna de valor si solo hay 1 período y colIdxs[0] no tiene datos
+  if (periodos.length === 1) {
+    let bestCol = colIdxs[0];
+    let bestCount = 0;
+    for (let ci = 1; ci < 8; ci++) {
+      let cnt = 0;
+      for (let ri = hRow+1; ri < Math.min(hRow+25, rows.length); ri++) {
+        const v = parseFloat(String((rows[ri]||[])[ci]||'').replace(/,/g,''));
+        if (!isNaN(v) && v !== 0) cnt++;
+      }
+      if (cnt > bestCount) { bestCount = cnt; bestCol = ci; }
+    }
+    if (bestCol !== colIdxs[0]) {
+      logLine('Columna de datos ajustada automáticamente a columna ' + (bestCol+1), 'warn');
+      colIdxs = [bestCol];
+    }
+  }
+
+  let mapeados = 0;
+  const noMapeados = [];
+  for (let r = hRow + 1; r < rows.length; r++) {
+    const row = rows[r];
+    if (!row || !row[0]) continue;
+    const lbl = String(row[0]).trim().replace(/^\s+/, '');
+    if (!lbl || lbl.length < 2) continue;
+    const key = resolverKey(lbl);
+    if (!key) {
+      // Solo guardar filas con algún valor numérico (ignorar secciones/encabezados)
+      const hasNum = colIdxs.some(ci => {
+        const n = parseFloat(String(row[ci]||'').replace(/,/g,''));
+        return !isNaN(n) && n !== 0;
+      });
+      if (hasNum && noMapeados.length < 8) noMapeados.push(lbl);
+      continue;
+    }
+    periodos.forEach((p, pi) => {
+      const raw = String(row[colIdxs[pi]] || '').replace(/,/g,'').replace(/\s/g,'');
+      const n = parseFloat(raw);
+      datos[p][key] = isNaN(n) ? 0 : n;
+    });
+    mapeados++;
+  }
+
+  setProgress(88);
+  if (mapeados > 0) {
+    logLine('Conceptos importados: <strong>' + mapeados + '</strong>', 'ok');
+  } else {
+    logLine('<strong>No se mapeó ningún concepto.</strong> Los nombres del archivo no coinciden con los esperados.', 'err');
+  }
+  if (noMapeados.length > 0) {
+    logLine('Etiquetas no reconocidas (primeras ' + noMapeados.length + '):<br>' +
+      noMapeados.map(l => '&nbsp;&nbsp;• ' + l).join('<br>'), 'warn');
+    logLine('Tip: renombra esas filas en tu Excel para que coincidan con la plantilla, o edita los valores manualmente en la app.', 'warn');
+  }
+  // Always show manual mapping step so user can verify / fix assignments
+  // Save auto-detected data as baseline, then open mapping view
+  importPreview = {tipo:'anual', periodos, datos, mesAnio:null};
+  // Show mapping UI
+  mostrarMapeo(rows, hRow, periodos, colIdxs);
+}
+
+function finalizarImport(periodos, datos, filename, rows, mesAnioOverride) {
+  setProgress(90);
+  // Detect tipo from period labels
+  const isMensual = periodos.some(p => {
+    const s = p.toString().toLowerCase();
+    return MESES_FULL.some(m => s.startsWith(m.slice(0,3))) ||
+           /^(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)/i.test(s) ||
+           /^\d{1,2}[\/\-]\d{4}$/.test(s) || /^\d{4}[\/\-]\d{1,2}$/.test(s);
+  });
+  const tipo = isMensual ? 'mensual' : 'anual';
+  logLine('Tipo detectado: <strong>' + tipo + '</strong>', 'ok');
+  const mesAnio = mesAnioOverride || detectarMesAnio(filename, rows || [], periodos);
+  importPreview = {tipo, periodos, datos, mesAnio};
+  if (mesAnio) {
+    logLine('<span style="font-size:13px;font-weight:700;color:#f59e0b">&#128197; Mes y año de análisis: <strong>' + mesAnio + '</strong></span>', 'ok');
+  } else {
+    logLine('Mes/año no detectado automáticamente. Puedes ajustarlo en Configurar.', 'warn');
+  }
+  setProgress(100);
+  logLine('&#9989; Importación lista. Haz clic en <strong>Aplicar</strong>.', 'ok');
+  document.getElementById('btn-aplicar-import').style.display = '';
+  // Show "Agregar" button only if there are already periods loaded
+  const btnAgregar = document.getElementById('btn-agregar-import');
+  if (btnAgregar) {
+    btnAgregar.style.display = (STATE.periodos && STATE.periodos.length > 0) ? '' : 'none';
+  }
+}
+
+function aplicarImport(merge) {
+  if (!importPreview) return;
+  merge = !!merge;
+  if (merge && STATE.periodos && STATE.periodos.length > 0) {
+    // MERGE: add new periods to existing, don't overwrite
+    const newPeriods = importPreview.periodos.filter(p => !STATE.periodos.includes(p));
+    const dupPeriods = importPreview.periodos.filter(p =>  STATE.periodos.includes(p));
+    newPeriods.forEach(p => {
+      STATE.periodos.push(p);
+      STATE.datos[p] = importPreview.datos[p];
+    });
+    dupPeriods.forEach(p => {
+      // Overwrite duplicate period data
+      STATE.datos[p] = importPreview.datos[p];
+    });
+    if (importPreview.mesAnio) STATE.mesAnio = importPreview.mesAnio;
+    if (newPeriods.length) console.log('Períodos agregados:', newPeriods);
+    if (dupPeriods.length) console.log('Períodos actualizados:', dupPeriods);
+  } else {
+    // REPLACE: full replace
+    STATE.tipo     = importPreview.tipo;
+    STATE.periodos = importPreview.periodos;
+    STATE.datos    = importPreview.datos;
+    STATE.mesAnio  = importPreview.mesAnio || null;
+  }
+  saveState();
+  closeImport();
+  document.querySelector('input[value=' + STATE.tipo + ']').checked = true;
+  onTipoChange();
+  document.getElementById('num-periodos').value = STATE.periodos.length;
+  generarPeriodos();
+  setTimeout(() => {
+    STATE.periodos.forEach((p, i) => {
+      const inp = document.getElementById('lbl-' + i);
+      if (inp) inp.value = p;
+    });
+    document.getElementById('chips-preview').innerHTML =
+      STATE.periodos.map(p => '<span class="chip active">' + p + '</span>').join('');
+  }, 60);
+  showTab('datos');
+  setTimeout(() => renderFormTabs(), 100);
+}
+
+
+// ── MAPEO MANUAL ───────────────────────────────────────────────────────
+const CONCEPTO_OPTIONS = [
+  {key:'',                    lbl:'— No asignar —'},
+  {key:'caja',                lbl:'Caja y Equivalentes'},
+  {key:'cuentas_por_cobrar',  lbl:'Cuentas por Cobrar'},
+  {key:'inventarios',         lbl:'Inventarios'},
+  {key:'otros_activo_corriente', lbl:'Otros Activos Corrientes'},
+  {key:'activos_fijos',       lbl:'Activos Fijos Netos'},
+  {key:'otros_activo_nc',     lbl:'Otros Activos No Corrientes'},
+  {key:'cuentas_por_pagar',   lbl:'Cuentas por Pagar'},
+  {key:'deuda_cp',            lbl:'Deuda Corto Plazo'},
+  {key:'otros_pasivo_corriente', lbl:'Otros Pasivos Corrientes'},
+  {key:'deuda_lp',            lbl:'Deuda Largo Plazo'},
+  {key:'otros_pasivo_nc',     lbl:'Otros Pasivos No Corrientes'},
+  {key:'patrimonio',          lbl:'Patrimonio Neto'},
+  {key:'ventas',              lbl:'Ventas / Ingresos Netos'},
+  {key:'costo_ventas',        lbl:'Costo de Ventas'},
+  {key:'gastos_operativos',   lbl:'Gastos Operativos (sin D&A)'},
+  {key:'depreciacion',        lbl:'Depreciación y Amortización'},
+  {key:'intereses',           lbl:'Gastos por Intereses'},
+  {key:'impuestos',           lbl:'Impuesto a la Renta'},
+  {key:'utilidad_neta',       lbl:'Utilidad Neta'},
+];
+
+let rawRows = [];        // [{lbl, vals:[...], autoKey}]
+let mapPeriodos = [];
+let mapColIdxs  = [];
+
+function mostrarMapeo(rows, hRow, periodos, colIdxs) {
+  mapPeriodos = periodos;
+  mapColIdxs  = colIdxs;
+  rawRows = [];
+  // Collect all rows with at least one non-zero value
+  for (let r = hRow+1; r < rows.length; r++) {
+    const row = rows[r] || [];
+    if (!row[0]) continue;
+    const lbl = String(row[0]).trim().replace(/^\s+/,'');
+    if (!lbl || lbl.length < 2) continue;
+    const vals = colIdxs.map(ci => {
+      const n = parseFloat(String(row[ci]||'').replace(/,/g,''));
+      return isNaN(n) ? 0 : n;
+    });
+    const hasVal = vals.some(v => v !== 0);
+    if (!hasVal) continue;
+    const autoKey = resolverKey(lbl) || '';
+    rawRows.push({lbl, vals, autoKey});
+  }
+
+  if (!rawRows.length) {
+    logLine('El archivo no tiene filas con valores numéricos reconocibles.', 'err');
+    return;
+  }
+
+  // Build table
+  const tbody = document.getElementById('map-tbody');
+  const opts  = CONCEPTO_OPTIONS.map(o =>
+    `<option value="${o.key}">${o.lbl}</option>`).join('');
+  tbody.innerHTML = rawRows.map((r, i) => {
+    const selOpts = CONCEPTO_OPTIONS.map(o =>
+      `<option value="${o.key}"${o.key===r.autoKey?' selected':''}>${o.lbl}</option>`
+    ).join('');
+    const assigned = r.autoKey ? ' assigned' : '';
+    const valStr   = r.vals.map(v => v !== 0 ? v.toLocaleString('es-ES') : '—').join(' | ');
+    return `<tr>
+      <td class="map-lbl">${r.lbl}</td>
+      <td class="map-val">${valStr}</td>
+      <td><select class="map-sel${assigned}" id="msel-${i}"
+            onchange="onMapChange(${i},this)">${selOpts}</select></td>
+    </tr>`;
+  }).join('');
+
+  updateMapCount();
+  document.getElementById('step2-mapeo').style.display = '';
+  // Hide step-1 elements
+  document.getElementById('drop-zone').style.display = 'none';
+  document.getElementById('import-log').style.marginTop = '0';
+  document.getElementById('progress-bar').style.display = 'none';
+  document.getElementById('btn-aplicar-import').style.display = 'none';
+  document.getElementById('map-tip').textContent =
+    periodos.length > 1 ? 'Valores: ' + periodos.join(' | ') : '';
+}
+
+function onMapChange(i, sel) {
+  rawRows[i].autoKey = sel.value;
+  sel.className = 'map-sel' + (sel.value ? ' assigned' : '');
+  updateMapCount();
+}
+
+function updateMapCount() {
+  const n = rawRows.filter(r => r.autoKey).length;
+  document.getElementById('map-count').textContent = n + ' de ' + rawRows.length + ' asignados';
+}
+
+function volverStep1() {
+  document.getElementById('step2-mapeo').style.display = 'none';
+  document.getElementById('drop-zone').style.display = '';
+}
+
+function aplicarMapeo() {
+  const datos = {};
+  mapPeriodos.forEach(p => { datos[p] = {}; });
+  let asignados = 0;
+  rawRows.forEach(r => {
+    if (!r.autoKey) return;
+    mapPeriodos.forEach((p, pi) => {
+      if (r.vals[pi] !== 0) datos[p][r.autoKey] = r.vals[pi];
+    });
+    asignados++;
+  });
+  if (!asignados) {
+    document.getElementById('map-count').textContent = 'Asigna al menos un concepto.';
+    document.getElementById('map-count').style.color = 'var(--red)';
+    return;
+  }
+  const tipo = mapPeriodos.some(p => p.toString().includes('-') ||
+    MESES_SHORT.some(m => p.toLowerCase().startsWith(m))) ? 'mensual' : 'anual';
+  const mesAnio = detectarMesAnio('', [], mapPeriodos);
+  importPreview = {tipo, periodos: mapPeriodos, datos, mesAnio};
+  closeImport();
+  STATE.tipo     = importPreview.tipo;
+  STATE.periodos = importPreview.periodos;
+  STATE.datos    = importPreview.datos;
+  STATE.mesAnio  = importPreview.mesAnio || null;
+  saveState();
+  document.querySelector('input[value='+STATE.tipo+']').checked = true;
+  onTipoChange();
+  document.getElementById('num-periodos').value = STATE.periodos.length;
+  generarPeriodos();
+  setTimeout(() => {
+    STATE.periodos.forEach((p,i) => {
+      const inp = document.getElementById('lbl-'+i);
+      if (inp) inp.value = p;
+    });
+    document.getElementById('chips-preview').innerHTML =
+      STATE.periodos.map(p => '<span class="chip active">'+p+'</span>').join('');
+  }, 60);
+  showTab('datos');
+  setTimeout(() => renderFormTabs(), 100);
+}
+
+// ================================================
+//  UTILS
+// ================================================
+function limpiarTodo() {
+  if (!confirm('Borrar todos los datos?')) return;
+  STATE = {tipo:'anual', periodos:[], datos:{}};
+  saveState();
+  location.reload();
+}
+
+// ================================================
+//  INIT
+// ================================================
+loadState();
+if (STATE.tipo === 'mensual') {
+  document.querySelector('input[value=mensual]').checked = true;
+  onTipoChange();
+}
+generarPeriodos();
+if (STATE.periodos.length) {
+  setTimeout(() => {
+    STATE.periodos.forEach((p,i) => {
+      const inp = document.getElementById('lbl-'+i);
+      if (inp) inp.value = p;
+    });
+    document.getElementById('chips-preview').innerHTML =
+      STATE.periodos.map(p=>'<span class="chip active">'+p+'</span>').join('');
+    document.getElementById('num-periodos').value = STATE.periodos.length;
+  }, 50);
+  updateStatusDatos();
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  ASESOR IA — Motor de análisis financiero con memoria
+// ════════════════════════════════════════════════════════════════════
+
+// ── Benchmarks por sector ─────────────────────────────────────────
+const BENCHMARKS = {
+  default: {
+    liquidez_corriente:  {ok:[1.5,3],warn:[1,1.5],lbl:'Liquidez Corriente'},
+    prueba_acida:        {ok:[1,2.5],warn:[0.7,1],lbl:'Prueba Ácida'},
+    capital_trabajo:     {ok:[0,Infinity],warn:[-Infinity,0],lbl:'Capital de Trabajo'},
+    endeudamiento:       {ok:[0,0.5],warn:[0.5,0.7],lbl:'Endeudamiento Total'},
+    deuda_patrimonio:    {ok:[0,1],warn:[1,2],lbl:'Deuda / Patrimonio'},
+    cobertura_intereses: {ok:[3,Infinity],warn:[1.5,3],lbl:'Cobertura Intereses'},
+    roe:                 {ok:[0.1,Infinity],warn:[0.05,0.1],lbl:'ROE'},
+    roa:                 {ok:[0.05,Infinity],warn:[0.02,0.05],lbl:'ROA'},
+    margen_bruto:        {ok:[0.25,Infinity],warn:[0.1,0.25],lbl:'Margen Bruto'},
+    margen_neto:         {ok:[0.05,Infinity],warn:[0.01,0.05],lbl:'Margen Neto'},
+    rotacion_activos:    {ok:[0.8,Infinity],warn:[0.4,0.8],lbl:'Rotación Activos'},
+    rotacion_inventario: {ok:[4,Infinity],warn:[2,4],lbl:'Rot. Inventario'},
+    dias_cobro:          {ok:[0,45],warn:[45,90],lbl:'Días de Cobro'},
+    dias_pago:           {ok:[20,60],warn:[60,90],lbl:'Días de Pago'},
+  },
+  comercio: {
+    margen_bruto:        {ok:[0.2,Infinity],warn:[0.1,0.2],lbl:'Margen Bruto'},
+    rotacion_inventario: {ok:[6,Infinity],warn:[3,6],lbl:'Rot. Inventario'},
+    dias_cobro:          {ok:[0,30],warn:[30,60],lbl:'Días de Cobro'},
+  },
+  manufactura: {
+    margen_bruto:        {ok:[0.3,Infinity],warn:[0.15,0.3],lbl:'Margen Bruto'},
+    rotacion_inventario: {ok:[4,Infinity],warn:[2,4],lbl:'Rot. Inventario'},
+  },
+  servicios: {
+    margen_bruto:        {ok:[0.4,Infinity],warn:[0.2,0.4],lbl:'Margen Bruto'},
+    rotacion_inventario: {ok:[0,Infinity],warn:[0,Infinity],lbl:'Rot. Inventario'},
+    dias_cobro:          {ok:[0,45],warn:[45,75],lbl:'Días de Cobro'},
+  },
+  sindicato: {
+    liquidez_corriente:  {ok:[1.2,Infinity],warn:[0.8,1.2],lbl:'Liquidez Corriente'},
+    endeudamiento:       {ok:[0,0.4],warn:[0.4,0.6],lbl:'Endeudamiento Total'},
+    roe:                 {ok:[0,Infinity],warn:[-Infinity,0],lbl:'Superávit'},
+    roa:                 {ok:[0,Infinity],warn:[-Infinity,0],lbl:'ROA'},
+    margen_neto:         {ok:[0,Infinity],warn:[-0.05,0],lbl:'Margen Neto'},
+  },
+};
+
+// ── Memoria persistente ───────────────────────────────────────────
+const IA_MEM_KEY = 'ia_memoria_v1';
+const IA_HIST_KEY = 'ia_historial_v1';
+
+function iaMem()     { try { return JSON.parse(localStorage.getItem(IA_MEM_KEY)||'{}'); } catch(e){return {};} }
+function iaHist()    { try { return JSON.parse(localStorage.getItem(IA_HIST_KEY)||'[]'); } catch(e){return [];} }
+function iaMemSet(m) { localStorage.setItem(IA_MEM_KEY, JSON.stringify(m)); }
+function iaHistPush(role,txt) {
+  const h = iaHist(); h.push({role,txt,ts:Date.now()});
+  if (h.length > 80) h.splice(0, h.length-80);
+  localStorage.setItem(IA_HIST_KEY, JSON.stringify(h));
+}
+
+function iaAprender(key, val) {
+  if (!val || String(val).trim() === '' || val === '— Seleccionar —') return;
+  const m = iaMem(); m[key] = String(val).trim(); iaMemSet(m);
+  iaRenderMemTags();
+}
+function iaOlvidar(key) {
+  const m = iaMem(); delete m[key]; iaMemSet(m); iaRenderMemTags();
+}
+function iaRenderMemTags() {
+  const m = iaMem();
+  const keys = Object.keys(m);
+  const el = document.getElementById('ia-mem-tags');
+  const empty = document.getElementById('ia-mem-empty');
+  if (!el) return;
+  if (!keys.length) { el.innerHTML=''; if(empty) empty.style.display=''; return; }
+  if(empty) empty.style.display='none';
+  const LABEL = {sector:'Sector',empresa:'Empresa',nota:'Nota'};
+  el.innerHTML = keys.map(k => {
+    const lbl = k.startsWith('nota_') ? '📝' : (LABEL[k]||k);
+    return `<span class="mem-tag" title="${k}: ${m[k]}">
+      ${lbl}: <b>${m[k].slice(0,18)}${m[k].length>18?'…':''}</b>
+      <span class="del" onclick="iaOlvidar('${k}')">✕</span>
+    </span>`;
+  }).join('');
+  // Sync inputs
+  if (m.sector) { const s = document.getElementById('ia-sector'); if(s) s.value = m.sector; }
+  if (m.empresa){ const e = document.getElementById('ia-empresa'); if(e) e.value = m.empresa; }
+}
+
+// ── Obtener ratios actuales ───────────────────────────────────────
+function iaGetRatios() {
+  const periodos = STATE.periodos || [];
+  if (!periodos.length) return null;
+  const ultimo = periodos[periodos.length - 1];
+  const datos = STATE.datos?.[ultimo];
+  if (!datos) return null;
+  const completados = completarDerivados({...datos});
+  return calcularRatios(completados);
+}
+function iaGetAllRatios() {
+  // Returns array of {periodo, ratios} for trend analysis
+  const periodos = STATE.periodos || [];
+  return periodos.map(p => {
+    const datos = STATE.datos?.[p];
+    if (!datos) return null;
+    const c = completarDerivados({...datos});
+    return {periodo: p, ratios: calcularRatios(c)};
+  }).filter(Boolean);
+}
+
+// ── Evaluar ratio contra benchmark ───────────────────────────────
+function iaEvaluar(key, val, sector) {
+  const bSector = BENCHMARKS[sector] || {};
+  const bDef    = BENCHMARKS.default;
+  const b = bSector[key] || bDef[key];
+  if (!b || val === null || isNaN(val)) return 'na';
+  if (val >= b.ok[0] && val <= b.ok[1]) return 'ok';
+  if (val >= b.warn[0] && val <= b.warn[1]) return 'warn';
+  return 'bad';
+}
+
+// ── Generar análisis automático ───────────────────────────────────
+function iaAnalizar() {
+  const mem    = iaMem();
+  const sector = mem.sector || 'default';
+  const empresa= mem.empresa || 'tu empresa';
+  const allR   = iaGetAllRatios();
+  if (!allR.length) return null;
+  const last   = allR[allR.length - 1];
+  const r      = last.ratios;
+
+  const bAll   = {...BENCHMARKS.default, ...(BENCHMARKS[sector]||{})};
+  const issues = [], positives = [], suggestions = [];
+
+  // Flat all ratio values
+  const flat = {};
+  Object.values(r).forEach(group => Object.entries(group).forEach(([k,v]) => flat[k]=v));
+
+  Object.entries(bAll).forEach(([key, bench]) => {
+    const v = flat[key];
+    if (v === undefined || v === null || isNaN(v)) return;
+    const status = iaEvaluar(key, v, sector);
+    const fmtV   = typeof v === 'number' ?
+      (Math.abs(v) < 10 ? v.toFixed(2) : v.toFixed(0)) : v;
+    if (status === 'bad')  issues.push({key, val:v, fmtV, bench, lbl:bench.lbl});
+    if (status === 'ok')   positives.push({key, val:v, fmtV, bench, lbl:bench.lbl});
+    if (status === 'warn') suggestions.push({key, val:v, fmtV, bench, lbl:bench.lbl});
+  });
+
+  // Trend analysis
+  const trends = {};
+  if (allR.length >= 2) {
+    const prev = allR[allR.length - 2];
+    const flatP = {};
+    Object.values(prev.ratios).forEach(g => Object.entries(g).forEach(([k,v]) => flatP[k]=v));
+    Object.keys(flat).forEach(k => {
+      if (flat[k] && flatP[k]) {
+        const delta = ((flat[k] - flatP[k]) / Math.abs(flatP[k]||1)) * 100;
+        if (Math.abs(delta) > 5) trends[k] = delta;
+      }
+    });
+  }
+
+  return {issues, positives, suggestions, trends, flat, r, sector, empresa, periodo:last.periodo};
+}
+
+// ── Render alert pills ────────────────────────────────────────────
+function iaRenderAlerts() {
+  const an = iaAnalizar();
+  const el = document.getElementById('ia-alerts');
+  if (!el || !an) return;
+  const all = [
+    ...an.issues.map(x => ({...x, status:'bad'})),
+    ...an.suggestions.map(x => ({...x, status:'warn'})),
+    ...an.positives.slice(0,3).map(x => ({...x, status:'ok'})),
+  ];
+  if (!all.length) { el.style.display='none'; return; }
+  el.style.display = 'flex';
+  const colors = {ok:'#10b981',warn:'#f59e0b',bad:'#ef4444'};
+  const bg     = {ok:'rgba(16,185,129,.12)',warn:'rgba(245,158,11,.12)',bad:'rgba(239,68,68,.12)'};
+  el.innerHTML = all.slice(0,8).map(x =>
+    `<span class="ia-alert-pill" style="background:${bg[x.status]};color:${colors[x.status]}"
+      onclick="iaPreguntarSobre('${x.lbl}')">
+      ${x.status==='ok'?'✓':x.status==='warn'?'⚠':'✗'} ${x.lbl}: ${x.fmtV}
+    </span>`
+  ).join('');
+}
+
+// ── Responder preguntas ───────────────────────────────────────────
+const IA_QUICK = [
+  '¿Cómo está la liquidez?',
+  '¿Qué debo mejorar?',
+  '¿Cómo está el endeudamiento?',
+  'Analiza la rentabilidad',
+  '¿Hay tendencias preocupantes?',
+  'Analiza el capital de trabajo',
+  'Dame un resumen ejecutivo',
+];
+
+function iaRenderChips() {
+  const el = document.getElementById('ia-chips');
+  if (!el) return;
+  el.innerHTML = IA_QUICK.map(q =>
+    `<span class="ia-chip" onclick="iaEnviarTexto('${q}')">${q}</span>`
+  ).join('');
+}
+
+function iaPreguntarSobre(lbl) {
+  showTab('ia');
+  setTimeout(() => iaEnviarTexto('Explícame el ratio de ' + lbl), 200);
+}
+
+function iaEnviar() {
+  const inp = document.getElementById('ia-input');
+  if (!inp) return;
+  const txt = inp.value.trim();
+  if (!txt) return;
+  inp.value = '';
+  iaEnviarTexto(txt);
+}
+
+function iaEnviarTexto(txt) {
+  iaAddMsg('user', txt);
+  iaHistPush('user', txt);
+  // Show typing
+  const msgs = document.getElementById('ia-msgs');
+  const typing = document.createElement('div');
+  typing.className = 'msg ia'; typing.id = 'ia-typing';
+  typing.innerHTML = `<div class="msg-avatar">🤖</div>
+    <div class="msg-bubble ia-typing"><span></span><span></span><span></span></div>`;
+  msgs.appendChild(typing);
+  msgs.scrollTop = msgs.scrollHeight;
+  setTimeout(() => {
+    const t = document.getElementById('ia-typing');
+    if (t) t.remove();
+    const resp = iaResponder(txt);
+    iaAddMsg('ia', resp);
+    iaHistPush('ia', resp);
+  }, 600 + Math.random()*400);
+}
+
+function iaAddMsg(role, html_content) {
+  const msgs = document.getElementById('ia-msgs');
+  if (!msgs) return;
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.innerHTML = `<div class="msg-avatar">${role==='ia'?'🤖':'👤'}</div>
+    <div class="msg-bubble">${html_content}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+// ── Motor de respuestas ───────────────────────────────────────────
+function iaResponder(pregunta) {
+  const q = pregunta.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const an = iaAnalizar();
+  const mem = iaMem();
+  const empresa = mem.empresa || 'tu empresa';
+  const sector  = mem.sector  || null;
+
+  // No data
+  if (!an) {
+    return `Aún no hay datos cargados. <br>
+    Ve a <b>Configurar → Datos</b> o importa tu Excel para que pueda analizarlos. 💡`;
+  }
+
+  // ── Saludo / presentación ──
+  if (/^hola|^buen|^quien eres|^que (eres|haces)/i.test(pregunta)) {
+    return `¡Hola! Soy tu <b>Asesor Financiero IA</b> 🤖<br><br>
+    Puedo analizar los ratios de ${empresa}, detectar alertas, explicar tendencias y sugerirte acciones concretas.<br><br>
+    Tengo datos del período <b>${an.periodo}</b>. ¿Qué quieres revisar?`;
+  }
+
+  // ── Resumen ejecutivo ──
+  if (/resumen|ejecutivo|panorama|como (esta|va)|situacion general/i.test(q)) {
+    return iaResumenEjecutivo(an);
+  }
+
+  // ── Liquidez ──
+  if (/liquid|activo corriente|capital (de trabajo|operativo)|solvencia (de corto|corto)/i.test(q)) {
+    return iaExplicarLiquidez(an);
+  }
+
+  // ── Endeudamiento ──
+  if (/endeu|deuda|pasivo|apalanca|prestamo|financiamiento/i.test(q)) {
+    return iaExplicarEndeudamiento(an);
+  }
+
+  // ── Rentabilidad ──
+  if (/rentab|utilidad|margen|roe|roa|ganancia|beneficio|ebitda|ebit/i.test(q)) {
+    return iaExplicarRentabilidad(an);
+  }
+
+  // ── Capital de Trabajo Operativo ──
+  if (/capital de trabajo|cto|nof|fondo de maniobra|ciclo de caja|ccc|brecha|nofm|intensidad/i.test(q)) {
+    return iaExplicarCTO(an);
+  }
+
+  // ── Eficiencia / actividad ──
+  if (/eficiencia|actividad|rotacion|cobro|pago|inventario|dias/i.test(q)) {
+    return iaExplicarEficiencia(an);
+  }
+
+  // ── Qué mejorar ──
+  if (/mejorar|problema|riesgo|debilidad|alerta|critico|preocupa/i.test(q)) {
+    return iaQuesMejorar(an);
+  }
+
+  // ── Tendencias ──
+  if (/tendencia|evolucion|cambi|periodo|historico|creció|cayo/i.test(q)) {
+    return iaTendencias(an);
+  }
+
+  // ── Ratio específico por nombre ──
+  const ratioMap = [
+    ['liquidez corriente','liquidez_corriente'],['prueba acida','prueba_acida'],
+    ['capital de trabajo','capital_trabajo'],['endeudamiento','endeudamiento'],
+    ['deuda patrimonio','deuda_patrimonio'],['cobertura','cobertura_intereses'],
+    ['roe','roe'],['roa','roa'],['margen bruto','margen_bruto'],
+    ['margen neto','margen_neto'],['rotacion activos','rotacion_activos'],
+    ['rotacion inventario','rotacion_inventario'],['dias cobro','dias_cobro'],
+    ['dias pago','dias_pago'],
+  ];
+  for (const [keyword, key] of ratioMap) {
+    if (q.includes(keyword)) return iaExplicarRatio(key, an);
+  }
+
+  // ── Sector / contexto ──
+  if (/sector|industria|empresa|rubro|actividad/i.test(q)) {
+    return `El sector configurado es <b>${sector||'no especificado'}</b>.<br>
+    Los benchmarks de análisis se ajustan según el sector. Puedes cambiarlo en el panel izquierdo.<br><br>
+    Sectores disponibles: Comercio, Manufactura, Servicios, Construcción, Agropecuario, Financiero, Salud, Tecnología, Sindicato.`;
+  }
+
+  // ── Default ──
+  return `Entiendo tu pregunta sobre "<i>${pregunta}</i>".<br><br>
+  Puedo ayudarte con: <b>liquidez, endeudamiento, rentabilidad, eficiencia</b> o un <b>resumen ejecutivo</b>.<br>
+  También puedes preguntarme por un ratio específico o qué aspectos mejorar. 💡`;
+}
+
+// ── Sub-respuestas ────────────────────────────────────────────────
+function iaResumenEjecutivo(an) {
+  const totalProblemas = an.issues.length;
+  const totalOk        = an.positives.length;
+  const totalWarn      = an.suggestions.length;
+  const semaforo = totalProblemas > 3 ? '🔴 Situación crítica' :
+                   totalProblemas > 1 ? '🟡 Situación con alertas' :
+                   totalWarn > 2      ? '🟡 Situación moderada' : '🟢 Situación saludable';
+  let html = `<b>Resumen ejecutivo — ${an.empresa}</b> (${an.periodo})<br>
+  Estado general: <b>${semaforo}</b><br><br>`;
+  if (totalOk)        html += `✅ <b>${totalOk} indicadores</b> en zona óptima: ${an.positives.slice(0,3).map(x=>x.lbl).join(', ')}<br>`;
+  if (totalWarn)      html += `⚠️ <b>${totalWarn} indicadores</b> a vigilar: ${an.suggestions.slice(0,3).map(x=>x.lbl).join(', ')}<br>`;
+  if (totalProblemas) html += `🚨 <b>${totalProblemas} alertas críticas</b>: ${an.issues.slice(0,3).map(x=>x.lbl).join(', ')}<br>`;
+  // CTO highlight
+  const cto = calcularCTO(STATE.datos[an.periodo] || {});
+  if (cto.cce !== null) {
+    const cceSt = cto.cce < 45 ? '🟢' : cto.cce < 75 ? '🟡' : '🔴';
+    html += `${cceSt} <b>Ciclo de Caja:</b> ${cto.cce.toFixed(0)} días`;
+    if (cto.brecha > 0) html += ` | <b>Brecha NOF-FM:</b> ${(cto.brecha/1e6).toFixed(1)}M (requiere financ.)`;
+    html += '<br>';
+  }
+  if (an.issues.length) {
+    html += `<br><b>Acción prioritaria:</b> ${iaSugerencia(an.issues[0].key)}`;
+  } else if (an.suggestions.length) {
+    html += `<br><b>Oportunidad de mejora:</b> ${iaSugerencia(an.suggestions[0].key)}`;
+  }
+  return html;
+}
+
+function iaExplicarLiquidez(an) {
+  const lc = an.flat.liquidez_corriente;
+  const pa = an.flat.prueba_acida;
+  const ct = an.flat.capital_trabajo;
+  let html = `<b>📊 Liquidez — ${an.periodo}</b><br><br>`;
+  if (lc !== undefined) {
+    const st = iaEvaluar('liquidez_corriente', lc, an.sector);
+    html += `<span class="${st} alert-tag">${st==='ok'?'✓':st==='warn'?'⚠':'✗'}</span>
+    <b>Liquidez Corriente:</b> ${lc.toFixed(2)} — ${
+      lc >= 2 ? 'muy sólida, cubre ampliamente el pasivo corriente' :
+      lc >= 1.5 ? 'buena, cubre cómodamente las deudas de corto plazo' :
+      lc >= 1 ? 'ajustada, apenas cubre los pasivos corrientes' :
+      'crítica — los activos corrientes no cubren los pasivos'}<br>`;
+  }
+  if (pa !== undefined) {
+    const st = iaEvaluar('prueba_acida', pa, an.sector);
+    html += `<span class="${st} alert-tag">${st==='ok'?'✓':st==='warn'?'⚠':'✗'}</span>
+    <b>Prueba Ácida:</b> ${pa.toFixed(2)} — ${
+      pa >= 1 ? 'sin depender de inventarios puede cubrir el corto plazo' :
+      'depende de los inventarios para cubrir deudas inmediatas'}<br>`;
+  }
+  if (ct !== undefined) {
+    const fmt = ct.toLocaleString('es-ES', {maximumFractionDigits:0});
+    html += `📌 <b>Capital de Trabajo:</b> ${ct >= 0 ? '+' : ''}${fmt}<br>`;
+  }
+  if (an.issues.some(x=>['liquidez_corriente','prueba_acida'].includes(x.key))) {
+    html += `<br>⚡ <b>Sugerencia:</b> ${iaSugerencia('liquidez_corriente')}`;
+  }
+  return html;
+}
+
+function iaExplicarEndeudamiento(an) {
+  const end = an.flat.endeudamiento;
+  const dp  = an.flat.deuda_patrimonio;
+  const ci  = an.flat.cobertura_intereses;
+  let html  = `<b>📊 Endeudamiento — ${an.periodo}</b><br><br>`;
+  if (end !== undefined) {
+    const st = iaEvaluar('endeudamiento', end, an.sector);
+    html += `<span class="${st} alert-tag">${st==='ok'?'✓':st==='warn'?'⚠':'✗'}</span>
+    <b>Endeudamiento Total:</b> ${(end*100).toFixed(1)}% — ${
+      end <= 0.4 ? 'bajo, estructura financiera sólida' :
+      end <= 0.6 ? 'moderado, dentro de rangos aceptables' :
+      end <= 0.8 ? 'alto, mayor dependencia de deuda' :
+      'muy alto, riesgo financiero elevado'}<br>`;
+  }
+  if (dp !== undefined) {
+    const st = iaEvaluar('deuda_patrimonio', dp, an.sector);
+    html += `<span class="${st} alert-tag">${st==='ok'?'✓':st==='warn'?'⚠':'✗'}</span>
+    <b>Deuda / Patrimonio:</b> ${dp.toFixed(2)} (x) — ${
+      dp <= 0.5 ? 'muy conservador' : dp <= 1 ? 'equilibrado' :
+      dp <= 2 ? 'apalancado' : 'altamente apalancado'}<br>`;
+  }
+  if (ci !== undefined && !isNaN(ci)) {
+    const st = iaEvaluar('cobertura_intereses', ci, an.sector);
+    html += `<span class="${st} alert-tag">${st==='ok'?'✓':st==='warn'?'⚠':'✗'}</span>
+    <b>Cobertura de Intereses:</b> ${ci.toFixed(1)}x — ${
+      ci >= 5 ? 'excelente capacidad de pago de intereses' :
+      ci >= 3 ? 'buena cobertura de intereses' :
+      ci >= 1.5 ? 'cobertura ajustada' :
+      'riesgo de no cubrir intereses'}<br>`;
+  }
+  if (an.issues.some(x=>['endeudamiento','deuda_patrimonio'].includes(x.key))) {
+    html += `<br>⚡ <b>Sugerencia:</b> ${iaSugerencia('endeudamiento')}`;
+  }
+  return html;
+}
+
+function iaExplicarRentabilidad(an) {
+  const roe = an.flat.roe, roa = an.flat.roa;
+  const mb  = an.flat.margen_bruto, mn = an.flat.margen_neto;
+  let html  = `<b>📊 Rentabilidad — ${an.periodo}</b><br><br>`;
+  if (roe !== undefined) {
+    const st = iaEvaluar('roe', roe, an.sector);
+    html += `<span class="${st} alert-tag">${st==='ok'?'✓':st==='warn'?'⚠':'✗'}</span>
+    <b>ROE:</b> ${(roe*100).toFixed(1)}% — ${
+      roe >= 0.2 ? 'excelente retorno para los accionistas' :
+      roe >= 0.1 ? 'buen retorno sobre el patrimonio' :
+      roe >= 0.05? 'retorno moderado' :
+      roe >= 0   ? 'retorno muy bajo' : 'pérdida neta'}<br>`;
+  }
+  if (roa !== undefined) {
+    const st = iaEvaluar('roa', roa, an.sector);
+    html += `<span class="${st} alert-tag">${st==='ok'?'✓':st==='warn'?'⚠':'✗'}</span>
+    <b>ROA:</b> ${(roa*100).toFixed(1)}% — eficiencia en uso de activos<br>`;
+  }
+  if (mb !== undefined) {
+    const st = iaEvaluar('margen_bruto', mb, an.sector);
+    html += `<span class="${st} alert-tag">${st==='ok'?'✓':st==='warn'?'⚠':'✗'}</span>
+    <b>Margen Bruto:</b> ${(mb*100).toFixed(1)}%<br>`;
+  }
+  if (mn !== undefined) {
+    const st = iaEvaluar('margen_neto', mn, an.sector);
+    html += `<span class="${st} alert-tag">${st==='ok'?'✓':st==='warn'?'⚠':'✗'}</span>
+    <b>Margen Neto:</b> ${(mn*100).toFixed(1)}%<br>`;
+  }
+  if (an.issues.some(x=>['roe','roa','margen_neto'].includes(x.key))) {
+    html += `<br>⚡ <b>Sugerencia:</b> ${iaSugerencia('roe')}`;
+  }
+  return html;
+}
+
+
+function iaExplicarCTO(an) {
+  const cto = calcularCTO(STATE.datos[an.periodo] || {});
+  const fmt = (v, dec=1) => v !== null && !isNaN(v) ? v.toFixed(dec) : '—';
+  const fmtM = v => v !== null && !isNaN(v) ? (v/1e6).toFixed(1) + 'M' : '—';
+
+  const cceSt = cto.cce === null ? 'na' : cto.cce < 45 ? 'ok' : cto.cce < 75 ? 'warn' : 'bad';
+  const icons = {ok:'✅',warn:'⚠️',bad:'🚨',na:'📊'};
+
+  let html = `<b>📦 Capital de Trabajo Operativo — ${an.periodo}</b><br><br>`;
+
+  html += `<b>Ciclo de Caja (CCC): ${fmt(cto.cce)} días</b> ${icons[cceSt]}<br>`;
+  html += `<span style="font-size:11px;color:var(--muted)">= Días Inv. (${fmt(cto.di)}) + Días Cobro (${fmt(cto.dso)}) − Días Pago (${fmt(cto.dpo)})</span><br><br>`;
+
+  if (cto.cce !== null) {
+    html += cto.cce < 0   ? '💡 El negocio <b>cobra antes de pagar</b> — flujo de caja muy favorable.<br>' :
+            cto.cce < 45  ? '✅ Ciclo corto: capital inmovilizado por poco tiempo.<br>' :
+            cto.cce < 75  ? '⚠️ Ciclo moderado. Hay margen para reducirlo.<br>' :
+                            '🚨 Ciclo largo: el capital queda inmovilizado muchos días.<br>';
+  }
+
+  html += `<br><b>NOF (Necesidades Operativas de Fondos): ${fmtM(cto.nof)}</b><br>`;
+  html += `<span style="font-size:11px;color:var(--muted)">= CxC (${fmtM(cto.cxc)}) + Inventarios (${fmtM(cto.inv)}) − CxP (${fmtM(cto.cxp)})</span><br>`;
+
+  html += `<br><b>Fondo de Maniobra: ${fmtM(cto.fm)}</b><br>`;
+  html += `<b>Brecha NOF − FM: ${fmtM(cto.brecha)}</b> `;
+  html += cto.brecha > 0
+    ? '🔴 <b>Requiere financiamiento externo</b><br>'
+    : '✅ <b>La empresa se autofinancia</b><br>';
+
+  html += `<br><b>Recomendaciones:</b><ul>`;
+  if (cto.di   !== null && cto.di   > 60) html += `<li>Reducir días de inventario (${fmt(cto.di)} días): optimizar producción y stock mínimo.</li>`;
+  if (cto.dso  !== null && cto.dso  > 45) html += `<li>Acelerar cobranza (${fmt(cto.dso)} días): descuentos por pronto pago o factoring.</li>`;
+  if (cto.dpo  !== null && cto.dpo  < 25) html += `<li>Negociar más plazo con proveedores (actualmente ${fmt(cto.dpo)} días).</li>`;
+  if (cto.brecha > 0)                     html += `<li>Cubrir brecha de ${fmtM(cto.brecha)} con línea de crédito o capital adicional.</li>`;
+  if (cto.cce  !== null && cto.cce  < 0)  html += `<li>Mantener la gestión actual — ciclo negativo es una ventaja competitiva de liquidez.</li>`;
+  html += `</ul>`;
+
+  return html;
+}
+
+function iaExplicarEficiencia(an) {
+  const ra = an.flat.rotacion_activos, ri = an.flat.rotacion_inventario;
+  const dc = an.flat.dias_cobro, dp = an.flat.dias_pago;
+  let html = `<b>📊 Eficiencia — ${an.periodo}</b><br><br>`;
+  if (ra !== undefined) {
+    html += `<b>Rotación de Activos:</b> ${ra.toFixed(2)}x — por cada unidad de activo se generan ${ra.toFixed(2)} de ventas<br>`;
+  }
+  if (ri !== undefined && ri > 0) {
+    const st = iaEvaluar('rotacion_inventario', ri, an.sector);
+    html += `<span class="${st} alert-tag">${st==='ok'?'✓':st==='warn'?'⚠':'✗'}</span>
+    <b>Rotación Inventario:</b> ${ri.toFixed(1)}x — ${
+      ri >= 8 ? 'muy ágil, buena gestión de stock' :
+      ri >= 4 ? 'rotación normal' :
+      'rotación lenta, posible exceso de inventario'}<br>`;
+  }
+  if (dc !== undefined && dc > 0) {
+    const st = iaEvaluar('dias_cobro', dc, an.sector);
+    html += `<span class="${st} alert-tag">${st==='ok'?'✓':st==='warn'?'⚠':'✗'}</span>
+    <b>Días de Cobro:</b> ${dc.toFixed(0)} días — ${
+      dc <= 30 ? 'excelente gestión de cobranza' :
+      dc <= 45 ? 'cobro eficiente' :
+      dc <= 60 ? 'cobro dentro del promedio' :
+      'cobro lento, revisar política de crédito'}<br>`;
+  }
+  if (dp !== undefined && dp > 0) {
+    const st = iaEvaluar('dias_pago', dp, an.sector);
+    html += `<span class="${st} alert-tag">${st==='ok'?'✓':st==='warn'?'⚠':'✗'}</span>
+    <b>Días de Pago:</b> ${dp.toFixed(0)} días — ${
+      dp >= 30 && dp <= 60 ? 'buen manejo de pagos a proveedores' :
+      dp < 30 ? 'pagos muy rápidos, podría negociar más plazo' :
+      'pagos muy lentos, riesgo reputacional con proveedores'}<br>`;
+  }
+  return html;
+}
+
+function iaQuesMejorar(an) {
+  if (!an.issues.length && !an.suggestions.length) {
+    return `✅ ¡Excelentes indicadores! <b>${an.empresa}</b> muestra ratios sólidos en todos los frentes.<br>
+    Las áreas de oportunidad que puedo identificar son mínimas. ¿Quieres analizar algún ratio en detalle?`;
+  }
+  let html = `<b>🎯 Plan de mejora — ${an.empresa}</b><br><br>`;
+  if (an.issues.length) {
+    html += `<b>🚨 Prioridad alta:</b><ul>`;
+    an.issues.slice(0,3).forEach(x => {
+      html += `<li><b>${x.lbl}</b> (${x.fmtV}): ${iaSugerencia(x.key)}</li>`;
+    });
+    html += `</ul>`;
+  }
+  if (an.suggestions.length) {
+    html += `<b>⚠️ A vigilar:</b><ul>`;
+    an.suggestions.slice(0,3).forEach(x => {
+      html += `<li><b>${x.lbl}</b> (${x.fmtV}): ${iaSugerencia(x.key)}</li>`;
+    });
+    html += `</ul>`;
+  }
+  return html;
+}
+
+function iaTendencias(an) {
+  const allR = iaGetAllRatios();
+  if (allR.length < 2) {
+    return `Solo hay un período de datos. Agrega más períodos en <b>Configurar</b> para analizar tendencias.`;
+  }
+  const trends = an.trends;
+  const tKeys  = Object.keys(trends);
+  if (!tKeys.length) {
+    return `Los ratios se han mantenido estables entre períodos (variación menor al 5%).`;
+  }
+  const bAll = {...BENCHMARKS.default, ...(BENCHMARKS[an.sector]||{})};
+  const mejoras   = tKeys.filter(k => trends[k] > 5);
+  const deterioros= tKeys.filter(k => trends[k] < -5);
+  let html = `<b>📈 Tendencias entre los últimos 2 períodos:</b><br><br>`;
+  if (mejoras.length) {
+    html += `✅ <b>Mejoraron:</b><ul>`;
+    mejoras.forEach(k => {
+      const lbl = (bAll[k]||{}).lbl || k;
+      html += `<li>${lbl}: <b>+${trends[k].toFixed(1)}%</b></li>`;
+    });
+    html += `</ul>`;
+  }
+  if (deterioros.length) {
+    html += `🔴 <b>Deterioraron:</b><ul>`;
+    deterioros.forEach(k => {
+      const lbl = (bAll[k]||{}).lbl || k;
+      html += `<li>${lbl}: <b>${trends[k].toFixed(1)}%</b> — ${iaSugerencia(k)}</li>`;
+    });
+    html += `</ul>`;
+  }
+  return html;
+}
+
+function iaExplicarRatio(key, an) {
+  const bAll = {...BENCHMARKS.default, ...(BENCHMARKS[an.sector]||{})};
+  const bench = bAll[key];
+  const val   = an.flat[key];
+  if (val === undefined || val === null || isNaN(val)) {
+    return `No hay datos suficientes para calcular <b>${bench?.lbl||key}</b>. 
+    Verifica que estén cargados los campos necesarios.`;
+  }
+  const st = iaEvaluar(key, val, an.sector);
+  const fmtV = Math.abs(val) < 10 ? val.toFixed(2) : val.toFixed(0);
+  const icons = {ok:'✅',warn:'⚠️',bad:'🚨',na:'📊'};
+  let html = `${icons[st]} <b>${bench?.lbl||key}: ${fmtV}</b><br><br>`;
+  html += `Estado: <span class="${st} alert-tag">${st==='ok'?'Óptimo':st==='warn'?'En alerta':'Crítico'}</span><br>`;
+  if (bench) {
+    const okR = bench.ok;
+    html += `Rango óptimo: <b>${okR[0]===0?'≥0':okR[0]}${okR[1]===Infinity?'+':`→${okR[1]}`}</b><br>`;
+  }
+  html += `<br>${iaSugerencia(key)}`;
+  return html;
+}
+
+// ── Sugerencias por ratio ─────────────────────────────────────────
+function iaSugerencia(key) {
+  const s = {
+    liquidez_corriente: 'Considera refinanciar deuda de corto a largo plazo o incrementar el capital de trabajo.',
+    prueba_acida:       'Reduce el nivel de inventarios o mejora su rotación para liberar liquidez.',
+    endeudamiento:      'Evalúa reducir deuda o capitalizar utilidades para mejorar la estructura financiera.',
+    deuda_patrimonio:   'Aportes de capital o retención de utilidades ayudarán a equilibrar el apalancamiento.',
+    cobertura_intereses:'Incrementa el EBIT reduciendo costos operativos o aumentando ventas.',
+    roe:                'Revisa márgenes y eficiencia en uso del patrimonio; evalúa líneas con mayor margen.',
+    roa:                'Optimiza el uso de activos: reduce activos ociosos o incrementa las ventas.',
+    margen_bruto:       'Analiza la estructura de costos de ventas; negocia mejores condiciones con proveedores.',
+    margen_neto:        'Controla gastos operativos y financieros; identifica las líneas menos rentables.',
+    rotacion_activos:   'Incrementa las ventas o reduce activos improductivos para mejorar la eficiencia.',
+    rotacion_inventario:'Implementa políticas FIFO, revisa lead times y reduce pedidos mínimos.',
+    dias_cobro:         'Refuerza la gestión de cobranza; considera descuentos por pronto pago.',
+    dias_pago:          'Negocia plazos más amplios con proveedores para mejorar el ciclo de caja.',
+    capital_trabajo:    'Incrementa activos corrientes o reduce pasivos de corto plazo.',
+  };
+  return s[key] || 'Analiza los factores que impactan este indicador y define un plan de acción.';
+}
+
+// ── Init ──────────────────────────────────────────────────────────
+let iaInitialized = false;
+function iaInit() {
+  iaRenderMemTags();
+  iaRenderAlerts();
+  iaRenderChips();
+  if (iaInitialized) return;
+  iaInitialized = true;
+  const msgs = document.getElementById('ia-msgs');
+  if (!msgs) return;
+  msgs.innerHTML = '';
+  const mem = iaMem();
+  const empresa = mem.empresa || 'tu empresa';
+  const an = iaAnalizar();
+  if (an) {
+    const semaforo = an.issues.length > 3 ? '🔴' :
+                     an.issues.length > 1 ? '🟡' :
+                     an.suggestions.length > 2 ? '🟡' : '🟢';
+    iaAddMsg('ia', `¡Hola! Acabo de analizar los datos de <b>${empresa}</b> para el período <b>${an.periodo}</b>.<br><br>
+    Estado general: ${semaforo} ${an.issues.length > 1 ? `Detecté <b>${an.issues.length} alertas</b> que requieren atención` :
+    an.positives.length > 2 ? `Los indicadores lucen <b>favorables</b> en general` : 'Situación moderada, hay oportunidades de mejora'}.<br><br>
+    ¿Por dónde empezamos? Puedes usar los botones de abajo o preguntarme directamente.`);
+  } else {
+    iaAddMsg('ia', `¡Hola! Soy tu Asesor Financiero IA 🤖<br><br>
+    Aún no veo datos cargados. Ve a <b>Datos</b> e ingresa la información o importa tu Excel, 
+    y regresa aquí para que analice los ratios y te dé recomendaciones personalizadas.`);
+  }
+}
+</script>
+</body>
+</html>

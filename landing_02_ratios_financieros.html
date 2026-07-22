@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ratios Financieros — Análisis Avanzado</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --blue:#1a5f9e;--blue2:#2d7dd2;--blue3:#e8f1fb;--blue4:#f0f7ff;
+  --dark:#0f2942;--navy:#1e3a5f;
+  --gray:#64748b;--gray2:#94a3b8;--gray3:#f1f5f9;--gray4:#e2e8f0;
+  --white:#fff;--text:#1e293b;
+  --green:#059669;--green2:#d1fae5;
+  --red:#dc2626;--red2:#fee2e2;
+  --orange:#d97706;--orange2:#fef3c7;
+  --purple:#7c3aed;--purple2:#ede9fe;
+  --cyan:#0891b2;--cyan2:#cffafe;
+  --radius:12px;--radius-lg:18px;
+  --sh:0 2px 14px rgba(26,95,158,.09);
+  --sh2:0 4px 28px rgba(26,95,158,.14);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--white);color:var(--text);line-height:1.65}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:200;background:rgba(255,255,255,.97);backdrop-filter:blur(14px);border-bottom:1px solid var(--gray4);box-shadow:0 1px 8px rgba(0,0,0,.06)}
+.nav-inner{max-width:1200px;margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:9px;text-decoration:none}
+.logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--navy),var(--blue));border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px}
+.logo-text{font-size:16px;font-weight:700;color:var(--dark)}.logo-text span{color:var(--blue2)}
+.nav-links{display:flex;align-items:center;gap:22px}
+.nav-links a{font-size:13px;font-weight:500;color:var(--gray);text-decoration:none;transition:.2s}
+.nav-links a:hover{color:var(--blue)}
+.btn-nav{background:var(--navy);color:#fff!important;padding:8px 18px;border-radius:8px;font-size:13px;font-weight:600}
+.btn-nav:hover{background:var(--blue)!important}
+
+/* HERO */
+.hero{padding:110px 24px 72px;background:linear-gradient(155deg,#f0f7ff 0%,#fff 45%,#f0fdf4 100%);position:relative;overflow:hidden}
+.hero-inner{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--purple2);border:1px solid rgba(124,58,237,.18);color:var(--purple);padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:16px}
+.hero h1{font-size:clamp(26px,3vw,44px);font-weight:900;color:var(--dark);line-height:1.15;margin-bottom:16px}
+.hero h1 span{color:var(--blue2)}
+.hero p{font-size:15px;color:var(--gray);line-height:1.75;margin-bottom:28px;max-width:460px}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap}
+.btn-p{background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;padding:12px 24px;border-radius:10px;font-size:14px;font-weight:600;text-decoration:none;box-shadow:0 4px 16px rgba(15,41,66,.25);transition:.25s;border:none;cursor:pointer}
+.btn-p:hover{transform:translateY(-2px);box-shadow:0 6px 22px rgba(15,41,66,.35)}
+.btn-g{background:#fff;color:var(--navy);padding:12px 24px;border-radius:10px;font-size:14px;font-weight:600;border:2px solid var(--navy);text-decoration:none;cursor:pointer;transition:.2s}
+.btn-g:hover{background:var(--blue3)}
+
+/* Hero mock */
+.hero-card{background:#fff;border-radius:var(--radius-lg);box-shadow:var(--sh2);border:1px solid var(--gray4);overflow:hidden}
+.hc-top{background:var(--navy);padding:12px 16px;display:flex;align-items:center;gap:6px}
+.hc-dot{width:8px;height:8px;border-radius:50%}
+.hc-lbl{color:rgba(255,255,255,.55);font-size:11px;margin-left:8px;font-weight:500}
+.hc-body{padding:16px}
+.ratio-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.ratio-box{background:var(--gray3);border-radius:8px;padding:10px;text-align:center;border-top:3px solid var(--blue)}
+.ratio-box.g{border-color:var(--green)}.ratio-box.r{border-color:var(--red)}.ratio-box.o{border-color:var(--orange)}.ratio-box.p{border-color:var(--purple)}
+.ratio-val{font-size:18px;font-weight:800;color:var(--dark)}
+.ratio-box.g .ratio-val{color:var(--green)}.ratio-box.r .ratio-val{color:var(--red)}.ratio-box.o .ratio-val{color:var(--orange)}.ratio-box.p .ratio-val{color:var(--purple)}
+.ratio-lbl{font-size:9px;color:var(--gray2);text-transform:uppercase;letter-spacing:.3px;margin-top:1px}
+
+/* SECTIONS */
+section{padding:72px 24px}
+.container{max-width:1200px;margin:0 auto}
+.chip{display:inline-block;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.chip-blue{background:var(--blue3);color:var(--blue)}
+.chip-green{background:var(--green2);color:var(--green)}
+.chip-purple{background:var(--purple2);color:var(--purple)}
+h2.sh{font-size:clamp(22px,2.6vw,36px);font-weight:800;color:var(--dark);line-height:1.2;margin-bottom:10px}
+.ssub{font-size:15px;color:var(--gray);max-width:560px;margin-bottom:40px}
+.tc{text-align:center}.mx{margin-left:auto;margin-right:auto}
+
+/* RATIOS EXPLICADOS */
+.ratios-exp{background:var(--gray3)}
+.re-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.re-card{background:#fff;border-radius:var(--radius);padding:20px;box-shadow:var(--sh);transition:.2s;position:relative;overflow:hidden}
+.re-card:hover{box-shadow:var(--sh2);transform:translateY(-2px)}
+.re-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.re-b::before{background:linear-gradient(90deg,var(--blue),var(--blue2))}
+.re-g::before{background:linear-gradient(90deg,var(--green),#34d399)}
+.re-r::before{background:linear-gradient(90deg,var(--red),#f87171)}
+.re-o::before{background:linear-gradient(90deg,var(--orange),#fbbf24)}
+.re-p::before{background:linear-gradient(90deg,var(--purple),#a78bfa)}
+.re-c::before{background:linear-gradient(90deg,var(--cyan),#22d3ee)}
+.re-icon{font-size:24px;margin-bottom:8px}
+.re-title{font-size:13px;font-weight:700;color:var(--dark);margin-bottom:4px}
+.re-formula{background:var(--gray3);border-radius:6px;padding:5px 8px;font-family:'Courier New',monospace;font-size:11px;color:var(--blue);font-weight:600;margin:6px 0}
+.re-desc{font-size:11px;color:var(--gray);line-height:1.6}
+.re-rango{font-size:11px;font-weight:700;margin-top:5px;color:var(--green)}
+
+/* CALCULADORA */
+.calc-sec{background:#fff}
+.calc-wrap{background:var(--gray3);border-radius:var(--radius-lg);border:1px solid var(--gray4);overflow:hidden;box-shadow:var(--sh)}
+.calc-header{background:var(--navy);padding:14px 22px;display:flex;align-items:center;gap:10px}
+.calc-header h3{color:#fff;font-size:15px;font-weight:600}
+.calc-header span{color:rgba(255,255,255,.5);font-size:12px;margin-left:auto}
+.calc-body{padding:24px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.form-section h4{font-size:12px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;padding-bottom:6px;border-bottom:2px solid var(--blue3)}
+.form-group{margin-bottom:10px}
+.form-group label{display:block;font-size:11px;font-weight:600;color:var(--gray);margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px}
+.form-group input{width:100%;padding:8px 11px;border:1px solid var(--gray4);border-radius:8px;font-size:13px;color:var(--text);background:#fff;outline:none;transition:.2s}
+.form-group input:focus{border-color:var(--blue2);box-shadow:0 0 0 3px rgba(45,125,210,.1)}
+.form-divider{font-size:11px;font-weight:700;color:var(--gray2);text-transform:uppercase;letter-spacing:.5px;margin:12px 0 8px;padding-bottom:4px;border-bottom:1px dashed var(--gray4)}
+.calc-btn{width:100%;padding:12px;background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-top:8px;transition:.2s}
+.calc-btn:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(15,41,66,.3)}
+
+/* RESULTADO */
+.res-section h4{font-size:12px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;padding-bottom:6px;border-bottom:2px solid var(--green2)}
+.res-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:280px;color:var(--gray2);text-align:center;gap:10px}
+.res-placeholder .ph-icon{font-size:40px;opacity:.35}
+.res-placeholder p{font-size:13px}
+.ratio-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.rtab{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:700;background:var(--gray3);color:var(--gray);cursor:pointer;border:1px solid var(--gray4)}
+.rtab.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.ratio-result-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px}
+.rr-box{background:#fff;border-radius:9px;padding:10px;border:1px solid var(--gray4);border-top:3px solid var(--blue);text-align:center}
+.rr-box.g{border-color:var(--green)}.rr-box.r{border-color:var(--red)}.rr-box.o{border-color:var(--orange)}.rr-box.p{border-color:var(--purple)}
+.rr-val{font-size:20px;font-weight:900;color:var(--dark)}
+.rr-box.g .rr-val{color:var(--green)}.rr-box.r .rr-val{color:var(--red)}.rr-box.o .rr-val{color:var(--orange)}.rr-box.p .rr-val{color:var(--purple)}
+.rr-lbl{font-size:9px;color:var(--gray2);text-transform:uppercase;letter-spacing:.3px;margin-top:1px}
+.sem-wrap{background:#fff;border-radius:9px;border:1px solid var(--gray4);overflow:hidden;margin-bottom:10px}
+.sem-row{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;border-bottom:1px solid var(--gray3);font-size:11px}
+.sem-row:last-child{border-bottom:none}
+.sem-lbl{color:var(--gray);font-weight:500}
+.sem-pill{padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700}
+.ok{background:var(--green2);color:var(--green)}.warn{background:var(--orange2);color:var(--orange)}.danger{background:var(--red2);color:var(--red)}.neutral{background:var(--gray3);color:var(--gray)}
+.interp-box{background:var(--blue4);border-left:3px solid var(--blue2);border-radius:0 8px 8px 0;padding:10px 12px;font-size:11px;color:var(--navy);line-height:1.6;margin-bottom:8px}
+
+/* BENEFICIOS */
+.ben-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.ben-card{background:#fff;border-radius:var(--radius);padding:18px;box-shadow:var(--sh);display:flex;gap:12px;align-items:flex-start;transition:.2s}
+.ben-card:hover{box-shadow:var(--sh2);transform:translateY(-1px)}
+.ben-ico{width:36px;height:36px;border-radius:9px;background:var(--blue3);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.ben-t h3{font-size:13px;font-weight:700;color:var(--dark);margin-bottom:3px}
+.ben-t p{font-size:11px;color:var(--gray);line-height:1.6}
+
+/* TIP */
+.tip-box{background:linear-gradient(135deg,#fffbeb,var(--orange2));border:1px solid #fde68a;border-radius:var(--radius);padding:16px 20px;display:flex;gap:12px;align-items:flex-start;margin-top:24px}
+.tip-box strong{font-size:11px;font-weight:700;color:var(--orange);text-transform:uppercase;display:block;margin-bottom:3px}
+.tip-box p{font-size:12px;color:#78350f;line-height:1.65}
+
+/* CTA */
+.cta-sec{background:linear-gradient(155deg,#f0f7ff,#fff 60%,#f0fdf4 100%);text-align:center;padding:88px 24px}
+.cta-sec h2{font-size:clamp(24px,2.8vw,40px);font-weight:900;color:var(--dark);margin-bottom:12px}
+.cta-sec p{font-size:15px;color:var(--gray);max-width:500px;margin:0 auto 30px}
+.trust{display:flex;justify-content:center;gap:24px;margin-top:28px;flex-wrap:wrap}
+.trust-i{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--gray2)}
+.trust-i span{color:var(--green);font-size:14px}
+
+footer{background:var(--dark);padding:30px 24px}
+.fi{max-width:1200px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.fl{color:#fff;font-size:15px;font-weight:700}.fl em{color:var(--blue2);font-style:normal}
+.fc{color:var(--gray2);font-size:12px}
+.fi a{color:var(--blue2);text-decoration:none;font-size:13px}
+
+@media(max-width:960px){
+  .hero-inner{grid-template-columns:1fr}
+  .hero-card{display:none}
+  .re-grid{grid-template-columns:1fr 1fr}
+  .calc-body{grid-template-columns:1fr}
+  .ben-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:600px){
+  .nav-links{display:none}
+  .re-grid,.ben-grid{grid-template-columns:1fr}
+  .ratio-result-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a class="logo" href="#">
+      <div class="logo-icon">📐</div>
+      <span class="logo-text">FinanView <span>Ratios</span></span>
+    </a>
+    <div class="nav-links">
+      <a href="#ratios">Ratios</a>
+      <a href="#calculadora">Calculadora</a>
+      <a href="#beneficios">Beneficios</a>
+      <a href="landing_01_ventas_margenes.html" target="_blank">← Módulo Básico</a>
+      <a href="analizador_financiero.html" target="_blank" class="btn-nav">Análisis completo</a>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-inner">
+    <div>
+      <div class="badge">📐 Módulo avanzado · Ratios financieros</div>
+      <h1>Evalúa la <span>salud financiera</span><br>de tu empresa con ratios</h1>
+      <p>Liquidez, endeudamiento, rentabilidad y eficiencia. Ingresa tu balance y estado de resultados para calcular los ratios financieros clave con interpretación automática.</p>
+      <div class="btn-row">
+        <a href="#calculadora" class="btn-p">📐 Calcular ratios</a>
+        <a href="#ratios" class="btn-g">Ver indicadores →</a>
+      </div>
+    </div>
+    <div>
+      <div class="hero-card">
+        <div class="hc-top">
+          <div class="hc-dot" style="background:#ef4444"></div>
+          <div class="hc-dot" style="background:#f59e0b"></div>
+          <div class="hc-dot" style="background:#10b981"></div>
+          <span class="hc-lbl">Dashboard — Ratios Financieros</span>
+        </div>
+        <div class="hc-body">
+          <div class="ratio-grid">
+            <div class="ratio-box g"><div class="ratio-val">1.8x</div><div class="ratio-lbl">Liquidez</div></div>
+            <div class="ratio-box o"><div class="ratio-val">1.2x</div><div class="ratio-lbl">Prueba Ácida</div></div>
+            <div class="ratio-box p"><div class="ratio-val">12%</div><div class="ratio-lbl">ROE</div></div>
+          </div>
+          <div class="ratio-grid">
+            <div class="ratio-box b"><div class="ratio-val">8%</div><div class="ratio-lbl">ROA</div></div>
+            <div class="ratio-box r"><div class="ratio-val">42%</div><div class="ratio-lbl">Endeud.</div></div>
+            <div class="ratio-box g"><div class="ratio-val">9%</div><div class="ratio-lbl">Mg. Neto</div></div>
+          </div>
+          <canvas id="heroChart" height="90"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RATIOS EXPLICADOS -->
+<section class="ratios-exp" id="ratios">
+  <div class="container">
+    <div class="chip chip-purple">¿Qué miden?</div>
+    <h2 class="sh">Los 6 ratios financieros esenciales</h2>
+    <p class="ssub">Cada ratio mide un aspecto clave de la gestión financiera. Juntos dan una visión completa del estado de la empresa.</p>
+    <div class="re-grid">
+      <div class="re-card re-b">
+        <div class="re-icon">💧</div>
+        <div class="re-title">Liquidez Corriente</div>
+        <div class="re-formula">AC / PC</div>
+        <div class="re-desc">Mide la capacidad de pagar deudas a corto plazo con activos corrientes. Un valor sobre 1 indica que la empresa puede cubrir sus obligaciones inmediatas.</div>
+        <div class="re-rango">✓ Saludable: entre 1.5 y 3.0</div>
+      </div>
+      <div class="re-card re-o">
+        <div class="re-icon">⚡</div>
+        <div class="re-title">Prueba Ácida</div>
+        <div class="re-formula">(AC - Inventario) / PC</div>
+        <div class="re-desc">Igual que la liquidez corriente pero sin incluir los inventarios, que son menos líquidos. Más exigente y más reveladora en empresas comerciales.</div>
+        <div class="re-rango">✓ Saludable: igual o mayor a 1.0</div>
+      </div>
+      <div class="re-card re-r">
+        <div class="re-icon">🏦</div>
+        <div class="re-title">Endeudamiento</div>
+        <div class="re-formula">Pasivo Total / Activo Total</div>
+        <div class="re-desc">Porcentaje del activo total que está financiado con deuda. Un nivel alto indica mayor riesgo financiero y menor margen de maniobra.</div>
+        <div class="re-rango">✓ Saludable: bajo 50-60%</div>
+      </div>
+      <div class="re-card re-p">
+        <div class="re-icon">💹</div>
+        <div class="re-title">ROE — Retorno sobre Patrimonio</div>
+        <div class="re-formula">Utilidad Neta / Patrimonio</div>
+        <div class="re-desc">Mide cuánto gana la empresa por cada peso que los dueños han invertido. Es el indicador clave de rentabilidad para los accionistas.</div>
+        <div class="re-rango">✓ Saludable: sobre 10-15%</div>
+      </div>
+      <div class="re-card re-g">
+        <div class="re-icon">🎯</div>
+        <div class="re-title">ROA — Retorno sobre Activos</div>
+        <div class="re-formula">Utilidad Neta / Activo Total</div>
+        <div class="re-desc">Mide la eficiencia con que la empresa usa sus activos para generar utilidades. Un ROA alto indica buena gestión de los recursos.</div>
+        <div class="re-rango">✓ Saludable: sobre 5-8%</div>
+      </div>
+      <div class="re-card re-c">
+        <div class="re-icon">📊</div>
+        <div class="re-title">Capital de Trabajo</div>
+        <div class="re-formula">Activo Corriente - Pasivo Corriente</div>
+        <div class="re-desc">Recursos disponibles para operar sin recurrir a financiamiento adicional. Un capital de trabajo positivo garantiza la operación continua del negocio.</div>
+        <div class="re-rango">✓ Saludable: positivo y creciente</div>
+      </div>
+    </div>
+    <div class="tip-box">
+      <div style="font-size:26px">💡</div>
+      <div><strong>Mini tip financiero</strong><p>Una empresa puede ser rentable (ROE alto) pero tener problemas de liquidez (ratio bajo). Ambas dimensiones deben analizarse juntas. Una empresa sana necesita liquidez para operar y rentabilidad para crecer.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- CALCULADORA -->
+<section class="calc-sec" id="calculadora">
+  <div class="container">
+    <div class="chip chip-green">Herramienta gratuita</div>
+    <h2 class="sh">Calcula los ratios de tu empresa</h2>
+    <p class="ssub">Ingresa los datos del Balance General y Estado de Resultados para obtener los 6 ratios con semáforo e interpretación.</p>
+    <div class="calc-wrap">
+      <div class="calc-header">
+        <h3>📐 Calculadora de Ratios Financieros</h3>
+        <span id="periodo-lbl">Ingresa los datos →</span>
+      </div>
+      <div class="calc-body">
+        <div class="form-section">
+          <h4>📋 Balance General</h4>
+          <div class="form-divider">Activos</div>
+          <div class="form-group"><label>Activo Corriente Total ($)</label><input type="number" id="ac" placeholder="Ej: 45000000" value="45000000"></div>
+          <div class="form-group"><label>Inventario ($)</label><input type="number" id="inv" placeholder="Ej: 12000000" value="12000000"></div>
+          <div class="form-group"><label>Activo Total ($)</label><input type="number" id="at" placeholder="Ej: 100000000" value="100000000"></div>
+          <div class="form-divider">Pasivos y Patrimonio</div>
+          <div class="form-group"><label>Pasivo Corriente ($)</label><input type="number" id="pc" placeholder="Ej: 25000000" value="25000000"></div>
+          <div class="form-group"><label>Pasivo Total ($)</label><input type="number" id="pt" placeholder="Ej: 42000000" value="42000000"></div>
+          <div class="form-group"><label>Patrimonio ($)</label><input type="number" id="pat" placeholder="Ej: 58000000" value="58000000"></div>
+          <h4 style="margin-top:14px">📋 Estado de Resultados</h4>
+          <div class="form-group"><label>Ventas Netas ($)</label><input type="number" id="vtas" placeholder="Ej: 120000000" value="120000000"></div>
+          <div class="form-group"><label>Utilidad Neta ($)</label><input type="number" id="un" placeholder="Ej: 10800000" value="10800000"></div>
+          <div class="form-group"><label>Período / Empresa</label><input type="text" id="empresa" placeholder="Ej: Mi Empresa — 2024" value="Mi Empresa — 2024"></div>
+          <button class="calc-btn" onclick="calcularRatios()">📐 Calcular ratios financieros</button>
+        </div>
+        <div class="form-section res-section" id="resultado">
+          <div class="res-placeholder">
+            <div class="ph-icon">📐</div>
+            <p>Ingresa el balance y resultados,<br>luego presiona <strong>Calcular ratios</strong></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BENEFICIOS -->
+<section style="background:var(--gray3);padding:72px 24px" id="beneficios">
+  <div class="container">
+    <div class="chip chip-blue">¿Por qué calcularlo?</div>
+    <h2 class="sh">Beneficios del análisis de ratios</h2>
+    <p class="ssub">Los ratios financieros convierten el balance en un diagnóstico accionable de la empresa.</p>
+    <div class="ben-grid">
+      <div class="ben-card"><div class="ben-ico">💧</div><div class="ben-t"><h3>Anticipa problemas de liquidez</h3><p>Detecta antes de que ocurra si la empresa podría tener problemas para pagar sus obligaciones a corto plazo.</p></div></div>
+      <div class="ben-card"><div class="ben-ico">🏦</div><div class="ben-t"><h3>Evalúa el nivel de endeudamiento</h3><p>Saber si la deuda es sostenible es clave para nuevas inversiones o para negociar con bancos.</p></div></div>
+      <div class="ben-card"><div class="ben-ico">💹</div><div class="ben-t"><h3>Mide la rentabilidad del capital</h3><p>El ROE y ROA son los indicadores que los inversionistas y socios miran primero al evaluar una empresa.</p></div></div>
+      <div class="ben-card"><div class="ben-ico">📊</div><div class="ben-t"><h3>Compara con el sector</h3><p>Los ratios permiten comparar tu empresa con competidores o con el promedio del sector para detectar brechas.</p></div></div>
+      <div class="ben-card"><div class="ben-ico">🎯</div><div class="ben-t"><h3>Presenta a bancos e inversionistas</h3><p>Cualquier entidad financiera pedirá estos ratios antes de otorgar crédito o evaluar una inversión.</p></div></div>
+      <div class="ben-card"><div class="ben-ico">📋</div><div class="ben-t"><h3>Informa al directorio</h3><p>Llevar los ratios a la reunión de directorio muestra dominio financiero y permite tomar decisiones con datos.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-sec">
+  <div class="container">
+    <div class="chip chip-purple tc mx">¿Necesitas el análisis completo?</div>
+    <h2>Todos los indicadores,<br>en un solo lugar</h2>
+    <p>El analizador completo combina ratios, análisis vertical, tendencias, semáforos y exportación a Excel en una sola herramienta.</p>
+    <div class="btn-row" style="justify-content:center">
+      <a href="analizador_financiero.html" target="_blank" class="btn-p">📊 Abrir analizador completo</a>
+      <a href="landing_01_ventas_margenes.html" target="_blank" class="btn-g">← Módulo básico</a>
+    </div>
+    <div class="trust">
+      <div class="trust-i"><span>✓</span> Sin registro</div>
+      <div class="trust-i"><span>✓</span> Funciona offline</div>
+      <div class="trust-i"><span>✓</span> Datos privados</div>
+      <div class="trust-i"><span>✓</span> Sin instalación</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="fi">
+    <div class="fl">FinanView <em>Ratios</em> — Análisis Financiero Avanzado</div>
+    <div class="fc">© 2025 · Análisis financiero para empresas chilenas</div>
+    <a href="landing_01_ventas_margenes.html" target="_blank">← Módulo Básico</a>
+  </div>
+</footer>
+
+<script>
+var TIP = {backgroundColor:'#1e293b',titleColor:'#f1f5f9',bodyColor:'#94a3b8',padding:9,cornerRadius:7};
+
+// Hero chart — radar visual simulado como barras
+var hc = document.getElementById('heroChart');
+if(hc) new Chart(hc,{type:'bar',data:{
+  labels:['Liquidez','Prueba A.','Endeud.','ROE','ROA','Mg.Neto'],
+  datasets:[{data:[60,40,42,12,8,9],
+    backgroundColor:['rgba(5,150,105,.7)','rgba(217,119,6,.7)','rgba(220,38,38,.65)','rgba(124,58,237,.7)','rgba(26,95,158,.7)','rgba(5,150,105,.8)'],
+    borderRadius:4,borderSkipped:false}]
+},options:{responsive:true,plugins:{legend:{display:false},tooltip:TIP},
+scales:{x:{grid:{display:false},ticks:{color:'rgba(255,255,255,.45)',font:{size:9}}},
+y:{grid:{color:'rgba(255,255,255,.07)'},ticks:{color:'rgba(255,255,255,.4)',font:{size:9}}}}}});
+
+var radarChart = null;
+
+function fmt(n){
+  if(Math.abs(n)>=1000000000) return '$'+(n/1000000000).toFixed(1)+'B';
+  if(Math.abs(n)>=1000000) return '$'+(n/1000000).toFixed(1)+'M';
+  if(Math.abs(n)>=1000) return '$'+(n/1000).toFixed(0)+'K';
+  return '$'+Math.round(n).toLocaleString('es-CL');
+}
+function r2(v){return Math.round(v*100)/100}
+function pct(v){return (Math.round(v*10)/10)+'%'}
+function pill(cls,txt){return '<span class="sem-pill '+cls+'">'+txt+'</span>'}
+function sem(lbl,val,lo,hi){
+  var cls,txt;
+  if(val>=hi){cls='ok';txt='✓ Bueno';}
+  else if(val>=lo){cls='warn';txt='⚠ Vigilar';}
+  else{cls='danger';txt='✗ Crítico';}
+  return '<div class="sem-row"><span class="sem-lbl">'+lbl+' ('+r2(val)+')</span>'+pill(cls,txt)+'</div>';
+}
+function semInv(lbl,val,lo,hi){
+  var cls,txt;
+  if(val<=lo){cls='ok';txt='✓ Bueno';}
+  else if(val<=hi){cls='warn';txt='⚠ Vigilar';}
+  else{cls='danger';txt='✗ Crítico';}
+  return '<div class="sem-row"><span class="sem-lbl">'+lbl+' ('+pct(val)+')</span>'+pill(cls,txt)+'</div>';
+}
+
+function calcularRatios(){
+  var ac=parseFloat(document.getElementById('ac').value)||0;
+  var inv=parseFloat(document.getElementById('inv').value)||0;
+  var at=parseFloat(document.getElementById('at').value)||0;
+  var pc=parseFloat(document.getElementById('pc').value)||0;
+  var pt=parseFloat(document.getElementById('pt').value)||0;
+  var pat=parseFloat(document.getElementById('pat').value)||0;
+  var vtas=parseFloat(document.getElementById('vtas').value)||0;
+  var un=parseFloat(document.getElementById('un').value)||0;
+  var emp=document.getElementById('empresa').value||'Empresa';
+
+  if(at<=0||pc<=0){alert('Ingresa al menos el Activo Total y Pasivo Corriente.');return;}
+
+  var liq = pc>0 ? ac/pc : 0;
+  var acida = pc>0 ? (ac-inv)/pc : 0;
+  var endeu = at>0 ? pt/at*100 : 0;
+  var roe = pat>0 ? un/pat*100 : 0;
+  var roa = at>0 ? un/at*100 : 0;
+  var mgNeto = vtas>0 ? un/vtas*100 : 0;
+  var ctrabajo = ac - pc;
+
+  document.getElementById('periodo-lbl').textContent = emp;
+
+  function cls(v,lo,hi){return v>=hi?'g':v>=lo?'o':'r';}
+  function clsInv(v,lo,hi){return v<=lo?'g':v<=hi?'o':'r';}
+
+  var html='<h4>📐 Ratios — '+emp+'</h4>';
+  html+='<div class="ratio-result-grid">';
+  html+='<div class="rr-box '+cls(liq,1,1.5)+'"><div class="rr-val">'+r2(liq)+'x</div><div class="rr-lbl">Liquidez Corriente</div></div>';
+  html+='<div class="rr-box '+cls(acida,0.8,1)+'"><div class="rr-val">'+r2(acida)+'x</div><div class="rr-lbl">Prueba Ácida</div></div>';
+  html+='<div class="rr-box '+clsInv(endeu,40,60)+'"><div class="rr-val">'+pct(endeu)+'</div><div class="rr-lbl">Endeudamiento</div></div>';
+  html+='<div class="rr-box '+(roe>=10?'g':roe>=5?'o':'r')+'"><div class="rr-val">'+pct(roe)+'</div><div class="rr-lbl">ROE</div></div>';
+  html+='<div class="rr-box '+(roa>=5?'g':roa>=2?'o':'r')+'"><div class="rr-val">'+pct(roa)+'</div><div class="rr-lbl">ROA</div></div>';
+  html+='<div class="rr-box '+(mgNeto>=8?'g':mgNeto>=3?'o':'r')+'"><div class="rr-val">'+pct(mgNeto)+'</div><div class="rr-lbl">Margen Neto</div></div>';
+  html+='</div>';
+
+  html+='<div class="sem-wrap">';
+  html+=sem('Liquidez Corriente',liq,1,1.5);
+  html+=sem('Prueba Ácida',acida,0.8,1);
+  html+=semInv('Endeudamiento',endeu,40,60);
+  html+=sem('ROE',roe,5,10);
+  html+=sem('ROA',roa,2,5);
+  html+=sem('Margen Neto',mgNeto,3,8);
+  html+='</div>';
+
+  // Interpretación automática
+  var interps=[];
+  if(liq<1) interps.push('⚠ Liquidez crítica: el activo corriente no cubre el pasivo corriente. Riesgo de impago inmediato.');
+  else if(liq>=1.5) interps.push('✓ Buena liquidez: la empresa puede cubrir sus obligaciones de corto plazo con holgura.');
+  if(endeu>60) interps.push('⚠ Endeudamiento elevado ('+pct(endeu)+'): más del 60% del activo está financiado con deuda. Evalúa refinanciar.');
+  else interps.push('✓ Nivel de deuda aceptable ('+pct(endeu)+'): estructura financiera con margen de maniobra.');
+  if(roe>=10) interps.push('✓ ROE de '+pct(roe)+': buena rentabilidad para los dueños.');
+  else interps.push('⚠ ROE de '+pct(roe)+': rentabilidad baja sobre el patrimonio invertido. Revisa eficiencia operacional.');
+  if(ctrabajo>0) interps.push('✓ Capital de trabajo positivo ('+fmt(ctrabajo)+'): hay recursos para operar sin deuda adicional.');
+  else interps.push('✗ Capital de trabajo negativo ('+fmt(ctrabajo)+'): la empresa necesita financiamiento para operar.');
+
+  if(interps.length) html+='<div class="interp-box">'+interps.join('<br>')+'</div>';
+
+  // Mini chart radar visual
+  html+='<div style="background:#fff;border-radius:9px;padding:10px;border:1px solid var(--gray4)"><canvas id="radarChart" height="110"></canvas></div>';
+
+  document.getElementById('resultado').innerHTML=html;
+
+  if(radarChart) radarChart.destroy();
+  var ctx=document.getElementById('radarChart');
+  if(ctx) radarChart=new Chart(ctx,{type:'radar',data:{
+    labels:['Liquidez','Prueba A.','Endeud. inv.','ROE','ROA','Mg.Neto'],
+    datasets:[{label:emp,
+      data:[Math.min(liq/3*100,100),Math.min(acida/2*100,100),Math.max(0,100-endeu),Math.min(roe/20*100,100),Math.min(roa/10*100,100),Math.min(mgNeto/15*100,100)],
+      backgroundColor:'rgba(26,95,158,.12)',borderColor:'rgba(26,95,158,.7)',pointBackgroundColor:'rgba(26,95,158,.8)',pointRadius:4}]
+  },options:{responsive:true,scales:{r:{ticks:{display:false},grid:{color:'rgba(0,0,0,.07)'},angleLines:{color:'rgba(0,0,0,.08)'},pointLabels:{font:{size:9},color:'#64748b'}}},
+  plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return ' '+Math.round(c.raw)+' / 100'}}}}}});
+}
+
+window.addEventListener('load',function(){setTimeout(calcularRatios,200);});
+</script>
+</body>
+</html>

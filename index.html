@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FinanView — Herramientas de Análisis Financiero</title>
+<style>
+:root{
+  --blue:#1a5f9e;--blue2:#2d7dd2;--blue3:#e8f1fb;
+  --dark:#0f2942;--navy:#1e3a5f;
+  --gray:#64748b;--gray2:#94a3b8;--gray3:#f1f5f9;--gray4:#e2e8f0;
+  --green:#059669;--green2:#d1fae5;
+  --orange:#d97706;--orange2:#fef3c7;
+  --purple:#7c3aed;--purple2:#ede9fe;
+  --white:#fff;--text:#1e293b;
+  --radius:12px;--radius-lg:20px;
+  --sh:0 2px 16px rgba(26,95,158,.10);
+  --sh2:0 6px 32px rgba(26,95,158,.16);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--gray3);color:var(--text);min-height:100vh}
+
+/* HERO */
+.hero{background:linear-gradient(160deg,var(--dark) 0%,var(--navy) 60%,#0a3d5c 100%);padding:64px 24px 80px;text-align:center;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='30' cy='30' r='1' fill='rgba(255,255,255,.04)'/%3E%3C/svg%3E");pointer-events:none}
+.hero::after{content:'';position:absolute;top:-100px;left:50%;transform:translateX(-50%);width:600px;height:600px;background:radial-gradient(circle,rgba(45,125,210,.12),transparent 65%);pointer-events:none}
+.hero-inner{max-width:700px;margin:0 auto;position:relative;z-index:1}
+.logo-wrap{display:inline-flex;align-items:center;gap:12px;margin-bottom:28px}
+.logo-box{width:52px;height:52px;background:linear-gradient(135deg,var(--blue2),#60a5fa);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 4px 20px rgba(45,125,210,.4)}
+.logo-name{font-size:28px;font-weight:900;color:#fff;letter-spacing:-.5px}
+.logo-name span{color:#60a5fa}
+.hero-badge{display:inline-block;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.8);padding:5px 14px;border-radius:20px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin-bottom:18px}
+.hero h1{font-size:clamp(24px,3vw,40px);font-weight:900;color:#fff;line-height:1.2;margin-bottom:14px}
+.hero p{font-size:16px;color:rgba(255,255,255,.65);line-height:1.75;max-width:520px;margin:0 auto 32px}
+.hero-stats{display:flex;justify-content:center;gap:32px;flex-wrap:wrap}
+.stat{text-align:center}
+.stat-v{font-size:24px;font-weight:900;color:#60a5fa}
+.stat-l{font-size:11px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.4px;margin-top:2px}
+
+/* MAIN */
+.main{max-width:1100px;margin:-32px auto 0;padding:0 20px 60px;position:relative;z-index:10}
+
+/* SECTION TITLE */
+.sec-title{font-size:11px;font-weight:700;color:var(--gray2);text-transform:uppercase;letter-spacing:.6px;margin-bottom:14px;padding-left:4px}
+
+/* TOOL CARDS */
+.tools-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:28px}
+.tool-card{background:#fff;border-radius:var(--radius-lg);border:1px solid var(--gray4);box-shadow:var(--sh);overflow:hidden;transition:.25s;text-decoration:none;display:flex;flex-direction:column}
+.tool-card:hover{box-shadow:var(--sh2);transform:translateY(-3px)}
+.tc-header{padding:20px 20px 0}
+.tc-icon-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.tc-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.tc-badge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:10px;text-transform:uppercase;letter-spacing:.3px}
+.tc-title{font-size:16px;font-weight:800;color:var(--dark);margin-bottom:6px;line-height:1.25}
+.tc-desc{font-size:12px;color:var(--gray);line-height:1.65;margin-bottom:14px}
+.tc-features{padding:0 20px 16px;flex:1;display:flex;flex-direction:column;justify-content:flex-end}
+.tc-feat-list{list-style:none;margin-bottom:14px}
+.tc-feat-list li{font-size:11px;color:var(--gray);padding:4px 0;border-bottom:1px solid var(--gray3);display:flex;align-items:center;gap:7px}
+.tc-feat-list li:last-child{border-bottom:none}
+.tc-feat-list li::before{content:'✓';font-weight:700;flex-shrink:0}
+.tc-btn{display:block;text-align:center;padding:11px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;transition:.2s}
+
+/* Colores por herramienta */
+.card-blue .tc-icon{background:var(--blue3);}.card-blue .tc-badge{background:var(--blue3);color:var(--blue)}.card-blue .tc-feat-list li::before{color:var(--blue)}.card-blue .tc-btn{background:var(--blue);color:#fff}.card-blue .tc-btn:hover{background:var(--blue2)}
+.card-green .tc-icon{background:var(--green2);}.card-green .tc-badge{background:var(--green2);color:var(--green)}.card-green .tc-feat-list li::before{color:var(--green)}.card-green .tc-btn{background:var(--green);color:#fff}.card-green .tc-btn:hover{background:#047857}
+.card-orange .tc-icon{background:var(--orange2);}.card-orange .tc-badge{background:var(--orange2);color:var(--orange)}.card-orange .tc-feat-list li::before{color:var(--orange)}.card-orange .tc-btn{background:var(--orange);color:#fff}.card-orange .tc-btn:hover{background:#b45309}
+.card-purple .tc-icon{background:var(--purple2);}.card-purple .tc-badge{background:var(--purple2);color:var(--purple)}.card-purple .tc-feat-list li::before{color:var(--purple)}.card-purple .tc-btn{background:var(--purple);color:#fff}.card-purple .tc-btn:hover{background:#6d28d9}
+.card-navy .tc-icon{background:#e8edf5;}.card-navy .tc-badge{background:#e8edf5;color:var(--navy)}.card-navy .tc-feat-list li::before{color:var(--navy)}.card-navy .tc-btn{background:var(--navy);color:#fff}.card-navy .tc-btn:hover{background:var(--blue)}
+
+/* FOOTER */
+footer{background:var(--dark);padding:28px 24px;text-align:center;margin-top:40px}
+.fi{max-width:1100px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.fl{color:#fff;font-size:14px;font-weight:700}.fl em{color:#60a5fa;font-style:normal}
+.fc{color:var(--gray2);font-size:12px}
+.ft{display:flex;gap:16px}
+.ft a{color:var(--gray2);font-size:12px;text-decoration:none;transition:.2s}
+.ft a:hover{color:#60a5fa}
+
+/* RESPONSIVE */
+@media(max-width:900px){.tools-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.tools-grid{grid-template-columns:1fr}.hero-stats{gap:20px}}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="logo-wrap">
+      <div class="logo-box">📊</div>
+      <div class="logo-name">Finan<span>View</span></div>
+    </div>
+    <div class="hero-badge">Herramientas de análisis financiero</div>
+    <h1>Convierte tus números en decisiones</h1>
+    <p>Suite completa de herramientas para análisis financiero empresarial. Márgenes, ratios, Pareto, evolución mensual y análisis vertical — todo en el navegador, sin instalación.</p>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-v">5</div><div class="stat-l">Herramientas</div></div>
+      <div class="stat"><div class="stat-v">100%</div><div class="stat-l">Gratuito</div></div>
+      <div class="stat"><div class="stat-v">0</div><div class="stat-l">Instalación requerida</div></div>
+      <div class="stat"><div class="stat-v">🇨🇱</div><div class="stat-l">Hecho para Chile</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <div class="sec-title">Herramientas disponibles</div>
+
+  <div class="tools-grid">
+
+    <!-- 1. CAPTURA BÁSICO -->
+    <div class="tool-card card-blue" style="grid-row:span 1">
+      <div class="tc-header">
+        <div class="tc-icon-row">
+          <div class="tc-icon">📊</div>
+          <span class="tc-badge">Básico</span>
+        </div>
+        <div class="tc-title">Ventas, Márgenes y Clientes</div>
+        <div class="tc-desc">Calcula márgenes, evolución mensual y ranking Pareto 80/20. Carga datos desde Excel.</div>
+      </div>
+      <div class="tc-features">
+        <ul class="tc-feat-list">
+          <li>Margen bruto, operacional y neto</li>
+          <li>Evolución de ventas mensuales</li>
+          <li>Pareto 80/20 y ranking de clientes</li>
+          <li>Carga desde Excel · Descarga offline</li>
+        </ul>
+        <a href="captura_basico.html" class="tc-btn">Abrir herramienta →</a>
+      </div>
+    </div>
+
+    <!-- 2. LANDING BÁSICO -->
+    <div class="tool-card card-green">
+      <div class="tc-header">
+        <div class="tc-icon-row">
+          <div class="tc-icon">📈</div>
+          <span class="tc-badge">Landing</span>
+        </div>
+        <div class="tc-title">Análisis Básico — Vitrina</div>
+        <div class="tc-desc">Página de presentación del servicio de análisis de ventas y márgenes para mostrar a clientes.</div>
+      </div>
+      <div class="tc-features">
+        <ul class="tc-feat-list">
+          <li>Indicadores visuales explicados</li>
+          <li>Calculadora integrada</li>
+          <li>Pareto y evolución mensual</li>
+          <li>Diseño profesional presentable</li>
+        </ul>
+        <a href="landing_01_ventas_margenes.html" class="tc-btn">Ver landing →</a>
+      </div>
+    </div>
+
+    <!-- 3. LANDING RATIOS -->
+    <div class="tool-card card-purple">
+      <div class="tc-header">
+        <div class="tc-icon-row">
+          <div class="tc-icon">📐</div>
+          <span class="tc-badge">Avanzado</span>
+        </div>
+        <div class="tc-title">Ratios Financieros</div>
+        <div class="tc-desc">Liquidez, endeudamiento, ROE, ROA y capital de trabajo con semáforo e interpretación automática.</div>
+      </div>
+      <div class="tc-features">
+        <ul class="tc-feat-list">
+          <li>Liquidez corriente y prueba ácida</li>
+          <li>ROE y ROA</li>
+          <li>Endeudamiento y capital de trabajo</li>
+          <li>Gráfico radar de salud financiera</li>
+        </ul>
+        <a href="landing_02_ratios_financieros.html" class="tc-btn">Ver ratios →</a>
+      </div>
+    </div>
+
+    <!-- 4. ANALIZADOR COMPLETO -->
+    <div class="tool-card card-navy" style="grid-column:span 2">
+      <div class="tc-header">
+        <div class="tc-icon-row">
+          <div class="tc-icon">🏦</div>
+          <span class="tc-badge">Completo</span>
+        </div>
+        <div class="tc-title">Analizador Financiero Completo</div>
+        <div class="tc-desc">Suite profesional con análisis horizontal, vertical, ratios, gráficos avanzados, semáforos y exportación a Excel. Para análisis multi-período de empresas.</div>
+      </div>
+      <div class="tc-features">
+        <ul class="tc-feat-list" style="display:grid;grid-template-columns:1fr 1fr;gap:0 16px">
+          <li>Análisis vertical y horizontal</li>
+          <li>KPIs y ratios financieros</li>
+          <li>Gráficos Chart.js interactivos</li>
+          <li>Semáforo de alertas</li>
+          <li>Captura mensual y anual</li>
+          <li>Exportación a Excel</li>
+        </ul>
+        <a href="analizador_financiero.html" class="tc-btn" style="background:var(--navy)">Abrir analizador completo →</a>
+      </div>
+    </div>
+
+    <!-- 5. FINANVIEW LANDING -->
+    <div class="tool-card card-orange">
+      <div class="tc-header">
+        <div class="tc-icon-row">
+          <div class="tc-icon">🌐</div>
+          <span class="tc-badge">Marketing</span>
+        </div>
+        <div class="tc-title">FinanView Pro — Landing</div>
+        <div class="tc-desc">Página principal de marketing del servicio completo FinanView Pro.</div>
+      </div>
+      <div class="tc-features">
+        <ul class="tc-feat-list">
+          <li>Hero con dashboard visual</li>
+          <li>Módulos y beneficios</li>
+          <li>CTA para captar clientes</li>
+          <li>Diseño SaaS profesional</li>
+        </ul>
+        <a href="finanview_landing.html" class="tc-btn">Ver landing →</a>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- INFO STRIP -->
+  <div style="background:#fff;border-radius:var(--radius);border:1px solid var(--gray4);padding:18px 22px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;box-shadow:var(--sh)">
+    <div style="font-size:22px">💡</div>
+    <div style="flex:1;min-width:200px">
+      <div style="font-size:13px;font-weight:700;color:var(--dark);margin-bottom:3px">Todas las herramientas funcionan sin internet una vez cargadas</div>
+      <div style="font-size:12px;color:var(--gray)">Los datos que ingresas permanecen en tu navegador — no se envían a ningún servidor.</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span style="background:var(--green2);color:var(--green);padding:5px 12px;border-radius:20px;font-size:11px;font-weight:700">✓ Sin registro</span>
+      <span style="background:var(--blue3);color:var(--blue);padding:5px 12px;border-radius:20px;font-size:11px;font-weight:700">✓ Datos privados</span>
+      <span style="background:var(--orange2);color:var(--orange);padding:5px 12px;border-radius:20px;font-size:11px;font-weight:700">✓ Sin instalación</span>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <div class="fi">
+    <div class="fl">Finan<em>View</em> — Suite Financiera</div>
+    <div class="ft">
+      <a href="captura_basico.html">Captura básica</a>
+      <a href="landing_02_ratios_financieros.html">Ratios</a>
+      <a href="analizador_financiero.html">Analizador</a>
+    </div>
+    <div class="fc">© 2025 · Herramientas financieras para empresas chilenas</div>
+  </div>
+</footer>
+
+</body>
+</html>
